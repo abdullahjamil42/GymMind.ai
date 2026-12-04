@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Home, X } from 'lucide-react';
 import Link from 'next/link';
 
 interface Props {
@@ -42,42 +42,32 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-[400px] flex items-center justify-center p-8">
-          <div className="bg-red-50 border border-red-200 rounded-xl p-8 max-w-lg text-center">
-            <div className="flex justify-center mb-4">
-              <AlertTriangle className="w-12 h-12 text-red-500" />
+        <div className="flex min-h-[400px] items-center justify-center p-8">
+          <div className="card-base w-full max-w-lg">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-[#e5484d]" strokeWidth={1.5} />
+              <h2 className="text-base font-medium text-gray-100">Something went wrong</h2>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">
-              Something went wrong
-            </h2>
-            <p className="text-gray-600 mb-6">
-              We encountered an unexpected error. Please try again.
+            <p className="mt-2 text-sm text-gray-300">
+              This section hit an unexpected error. Try again.
             </p>
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="mb-6 text-left bg-gray-100 rounded-lg p-4">
-                <summary className="cursor-pointer text-sm font-medium text-gray-700">
-                  Error Details
-                </summary>
-                <pre className="mt-2 text-xs text-red-600 overflow-auto">
+              <details className="mt-4 rounded-[10px] border border-white/[0.08] bg-gray-900 p-4">
+                <summary className="cursor-pointer text-sm text-gray-300">Error details</summary>
+                <pre className="mt-3 overflow-auto font-mono text-xs text-[#ff9592]">
                   {this.state.error.message}
                   {this.state.errorInfo?.componentStack}
                 </pre>
               </details>
             )}
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={this.handleRetry}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Try Again
+            <div className="mt-6 flex gap-3">
+              <button onClick={this.handleRetry} className="btn-primary">
+                <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+                Try again
               </button>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition"
-              >
-                <Home className="w-4 h-4" />
-                Go Home
+              <Link href="/dashboard" className="btn-ghost h-11">
+                <Home className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                Go to dashboard
               </Link>
             </div>
           </div>
@@ -98,15 +88,15 @@ interface ErrorMessageProps {
 
 export function ErrorMessage({ message, onRetry, className = '' }: ErrorMessageProps) {
   return (
-    <div className={`bg-red-50 border border-red-200 rounded-lg p-4 ${className}`}>
+    <div className={`rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/10 p-4 ${className}`}>
       <div className="flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#e5484d]" strokeWidth={1.5} />
         <div className="flex-1">
-          <p className="text-red-700 text-sm">{message}</p>
+          <p className="text-sm text-[#ff9592]">{message}</p>
           {onRetry && (
             <button
               onClick={onRetry}
-              className="mt-2 text-sm text-red-600 hover:text-red-800 font-medium underline"
+              className="mt-2 text-sm text-gray-100 underline decoration-white/20 underline-offset-4 transition-colors duration-150 ease-out hover:decoration-gray-100"
             >
               Try again
             </button>
@@ -136,23 +126,24 @@ interface ToastProps {
 }
 
 const toastStyles = {
-  success: 'bg-green-50 border-green-200 text-green-700',
-  error: 'bg-red-50 border-red-200 text-red-700',
-  info: 'bg-blue-50 border-blue-200 text-blue-700',
-  warning: 'bg-yellow-50 border-yellow-200 text-yellow-700',
+  success: 'bg-gray-700 border-[#46a758]/40 text-gray-100',
+  error: 'bg-gray-700 border-[#e5484d]/40 text-gray-100',
+  info: 'bg-gray-700 border-white/[0.08] text-gray-100',
+  warning: 'bg-gray-700 border-[#f5a524]/40 text-gray-100',
 };
 
 export function Toast({ message, type, onClose }: ToastProps) {
   return (
     <div
-      className={`fixed bottom-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-lg border shadow-lg animate-slide-up ${toastStyles[type]}`}
+      className={`fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-xl border py-3 pl-4 pr-3 shadow-[0_8px_24px_rgba(0,0,0,0.4)] animate-slide-up ${toastStyles[type]}`}
     >
-      <span className="text-sm font-medium">{message}</span>
+      <span className="text-sm">{message}</span>
       <button
         onClick={onClose}
-        className="text-current opacity-70 hover:opacity-100"
+        aria-label="Dismiss"
+        className="rounded-md p-1 text-gray-400 transition-colors duration-150 ease-out hover:text-gray-100"
       >
-        ×
+        <X className="h-4 w-4" strokeWidth={1.5} />
       </button>
     </div>
   );

@@ -2,17 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
-import Link from 'next/link';
-import { 
-  ArrowLeft, 
-  Send, 
-  Loader2, 
-  Trash2, 
-  Bot, 
-  User,
-  Sparkles,
-  MessageCircle
-} from 'lucide-react';
+import { Send, Loader2, Trash2, Bot, MessageCircle } from 'lucide-react';
 
 // Add scrollbar styles
 if (typeof document !== 'undefined') {
@@ -22,15 +12,15 @@ if (typeof document !== 'undefined') {
       width: 8px;
     }
     .chat-scrollbar::-webkit-scrollbar-track {
-      background: #1f2937;
+      background: transparent;
       border-radius: 4px;
     }
     .chat-scrollbar::-webkit-scrollbar-thumb {
-      background: #4b5563;
+      background: #2a2a2d;
       border-radius: 4px;
     }
     .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #6b7280;
+      background: #3a3a3e;
     }
   `;
   if (!document.querySelector('#chat-scrollbar-styles')) {
@@ -181,181 +171,155 @@ export default function ChatPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500 mx-auto mb-4" />
-          <p className="text-gray-400">Loading chat...</p>
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading chat
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
-      {/* Background */}
-      <img 
-        src="/bg.png" 
-        alt="Background" 
-        className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" 
-      />
+    <main className="mx-auto flex h-[calc(100dvh-56px)] max-w-[1440px] flex-col px-6 py-8 lg:h-dvh lg:px-8">
+      {/* Page header */}
+      <div className="mb-6 flex shrink-0 items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Coach</h1>
+          <p className="mt-1 text-sm text-gray-400">Ask about workouts, nutrition and form</p>
+        </div>
+        {messages.length > 0 && (
+          <button
+            onClick={clearHistory}
+            className="btn-ghost hover:text-[#e5484d]"
+            title="Clear chat history"
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+            Clear history
+          </button>
+        )}
+      </div>
 
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                  <Bot className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-lg font-bold text-white">GymMind AI Coach</h1>
-                  <p className="text-xs text-gray-400">Your personal fitness assistant</p>
+      {/* Conversation panel */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-800">
+        <div
+          className="chat-scrollbar min-h-0 flex-1 overflow-y-auto"
+          style={{
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#2a2a2d transparent'
+          }}
+        >
+          <div className="mx-auto max-w-3xl px-6 py-8">
+            {messages.length === 0 ? (
+              <div className="flex min-h-[50vh] flex-col justify-center">
+                <h2 className="text-xl font-medium text-gray-100">Start a conversation</h2>
+                <p className="mt-2 max-w-md text-sm text-gray-400">
+                  Ask about workouts, nutrition, form or general training questions
+                </p>
+                <div className="mt-6 grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[
+                    "What should I eat before a workout?",
+                    "How do I improve my squat form?",
+                    "Create a warm-up routine for me",
+                    "How many calories should I eat?"
+                  ].map((suggestion, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setInputValue(suggestion)}
+                      className="flex items-start gap-2.5 rounded-[10px] border border-white/[0.08] bg-gray-900 px-3 py-3 text-left text-sm text-gray-300 transition-colors duration-150 ease-out hover:bg-gray-700 hover:text-gray-100"
+                    >
+                      <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                      {suggestion}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
-            {messages.length > 0 && (
-              <button
-                onClick={clearHistory}
-                className="p-2 text-gray-400 hover:text-red-400 transition"
-                title="Clear chat history"
-              >
-                <Trash2 className="h-5 w-5" />
-              </button>
+            ) : (
+              <div className="space-y-6">
+                {messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    {message.role === 'assistant' && (
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-gray-900">
+                        <Bot className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                      </span>
+                    )}
+                    <div
+                      className={`max-w-[80%] rounded-xl px-4 py-3 ${
+                        message.role === 'user'
+                          ? 'bg-gray-700 text-gray-100'
+                          : 'border border-white/[0.08] bg-gray-900 text-gray-100'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                      <p className="text-meta mt-2 text-gray-500">
+                        {formatTimestamp(message.timestamp)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                {sending && (
+                  <div className="flex justify-start gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-gray-900">
+                      <Bot className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                    </span>
+                    <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-gray-900 px-4 py-3">
+                      <Loader2 className="h-4 w-4 animate-spin text-gray-400" strokeWidth={1.5} />
+                      <span className="text-sm text-gray-400">Thinking</span>
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
             )}
           </div>
         </div>
-      </header>
 
-      {/* Messages Area */}
-      <main className="flex-1 overflow-y-auto relative z-10 chat-scrollbar" style={{
-        scrollbarWidth: 'thin',
-        scrollbarColor: '#4b5563 #1f2937'
-      }}>
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center mb-6">
-                <Sparkles className="h-10 w-10 text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-white mb-3">Welcome to GymMind AI!</h2>
-              <p className="text-gray-400 max-w-md mb-8">
-                I'm your personal AI gym coach. Ask me anything about workouts, nutrition, form tips, or fitness advice!
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg">
-                {[
-                  "What should I eat before a workout?",
-                  "How do I improve my squat form?",
-                  "Create a warm-up routine for me",
-                  "How many calories should I eat?"
-                ].map((suggestion, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setInputValue(suggestion)}
-                    className="p-3 bg-gray-800/60 hover:bg-gray-800 border border-gray-700 rounded-xl text-sm text-gray-300 hover:text-white transition text-left"
-                  >
-                    <MessageCircle className="h-4 w-4 inline mr-2 text-primary-500" />
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
+        {/* Error */}
+        {error && (
+          <div className="mx-auto w-full max-w-3xl px-6 pb-2">
+            <div className="rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-2 text-sm text-[#f0a0a2]">
+              {error}
             </div>
-          ) : (
-            <div className="space-y-4">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  {message.role === 'assistant' && (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center flex-shrink-0">
-                      <Bot className="h-4 w-4 text-white" />
-                    </div>
-                  )}
-                  <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-3 ${
-                      message.role === 'user'
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-gray-800 text-gray-100'
-                    }`}
-                  >
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
-                    <p className={`text-xs mt-2 ${message.role === 'user' ? 'text-primary-200' : 'text-gray-500'}`}>
-                      {formatTimestamp(message.timestamp)}
-                    </p>
-                  </div>
-                  {message.role === 'user' && (
-                    <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0">
-                      <User className="h-4 w-4 text-gray-300" />
-                    </div>
-                  )}
-                </div>
-              ))}
-              {sending && (
-                <div className="flex gap-3 justify-start">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center flex-shrink-0">
-                    <Bot className="h-4 w-4 text-white" />
-                  </div>
-                  <div className="bg-gray-800 rounded-2xl px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary-500" />
-                      <span className="text-sm text-gray-400">Thinking...</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* Error Display */}
-      {error && (
-        <div className="max-w-4xl mx-auto px-4 pb-2 relative z-20">
-          <div className="bg-red-900/50 border border-red-700 text-red-200 px-4 py-2 rounded-lg text-sm">
-            {error}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Input Area */}
-      <footer className="bg-black/80 backdrop-blur-md border-t border-gray-800 sticky bottom-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-end gap-3">
-            <div className="flex-1 relative">
+        {/* Input */}
+        <div className="shrink-0 border-t border-white/[0.08] bg-gray-900">
+          <div className="mx-auto max-w-3xl px-6 py-4">
+            <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask me anything about fitness..."
+                placeholder="Ask the coach"
                 rows={1}
-                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
-                style={{ minHeight: '48px', maxHeight: '120px' }}
+                className="input-base flex-1 resize-none"
+                style={{ minHeight: '44px', maxHeight: '120px' }}
                 disabled={sending}
               />
+              <button
+                onClick={sendMessage}
+                disabled={!inputValue.trim() || sending}
+                className="btn-primary w-11 shrink-0 px-0"
+                aria-label="Send"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <Send className="h-4 w-4" strokeWidth={1.5} />
+                )}
+              </button>
             </div>
-            <button
-              onClick={sendMessage}
-              disabled={!inputValue.trim() || sending}
-              className="p-3 bg-primary-600 hover:bg-primary-700 text-white rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
-            >
-              {sending ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <Send className="h-5 w-5" />
-              )}
-            </button>
+            <p className="mt-2 text-xs text-gray-500">
+              Fitness guidance only. For medical advice, consult a healthcare professional.
+            </p>
           </div>
-          <p className="text-xs text-gray-500 mt-2 text-center">
-            GymMind AI provides fitness guidance only. For medical advice, consult a healthcare professional.
-          </p>
         </div>
-      </footer>
-    </div>
+      </div>
+    </main>
   );
 }

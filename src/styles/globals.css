@@ -2,53 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Import fonts */
-/* Urbanist font is loaded via next/font/google */
+/* Fonts: IBM Plex Sans + IBM Plex Mono, loaded via next/font/google in src/fonts/fonts.ts */
+/* Design direction (unslop): exact, direct, a bit gritty. The gym floor at night: graphite surfaces,
+   chalk-lime accent used rarely, viewfinder corner brackets as the one signature detail. */
 
 @layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 0%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 0%;
-    --primary: 0 84% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 98%;
-    --secondary-foreground: 0 0% 10%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 0 72% 51%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 84% 50%;
-    --radius: 0.5rem;
-  }
-
+  :root,
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 142.1 70.6% 45.3%;
-    --primary-foreground: 144.9 80.4% 10%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 0 62.8% 50.6%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 142.1 76.2% 36.3%;
+    --background: 240 2% 8%;          /* #141415 page */
+    --foreground: 0 0% 93%;           /* #ededed primary text */
+    --card: 240 4% 10%;               /* #19191b card */
+    --card-foreground: 0 0% 93%;
+    --primary: 77 85% 62%;            /* #c4f04a chalk lime */
+    --primary-foreground: 240 6% 6%;
+    --secondary: 240 3% 14%;          /* #232325 raised */
+    --secondary-foreground: 0 0% 93%;
+    --muted: 240 3% 14%;
+    --muted-foreground: 240 2% 53%;   /* #85858b */
+    --accent: 77 85% 62%;
+    --accent-foreground: 240 6% 6%;
+    --destructive: 358 75% 59%;       /* #e5484d */
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 100% / 0.08;       /* hairline */
+    --input: 240 3% 14%;
+    --ring: 77 85% 62%;
+    --radius: 0.625rem;
+    color-scheme: dark;
   }
 
   * {
-    border-color: hsl(var(--border));
+    border-color: rgb(255 255 255 / 0.08);
   }
 
   body {
@@ -56,41 +39,96 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading;
+    @apply font-heading font-medium;
+  }
+
+  ::selection {
+    background: #c4f04a;
+    color: #0f0f10;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c4f04a;
+    outline-offset: 2px;
   }
 }
 
 @layer components {
   .container-wrapper {
-    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto max-w-7xl px-6 lg:px-8;
   }
 
-  .gradient-primary {
-    @apply bg-gradient-to-r from-primary-600 to-primary-700;
-  }
-
-  .gradient-accent {
-    @apply bg-gradient-to-r from-primary-500 to-primary-600;
-  }
-
+  /* Surfaces */
   .card-base {
-    @apply rounded-xl border bg-card p-6 shadow-sm transition-all duration-200;
+    @apply rounded-2xl border border-white/[0.08] bg-gray-800 p-6;
   }
 
+  .surface-raised {
+    @apply rounded-xl border border-white/[0.08] bg-gray-700;
+  }
+
+  /* Buttons. Primary is chalk off-white with dark text; the lime accent is reserved for the one thing that matters. */
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-primary-600 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-gray-100 px-5 text-sm font-medium text-gray-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-accent {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary-500 px-5 text-sm font-medium text-gray-950 transition-[background-color,transform] duration-150 ease-out hover:bg-primary-400 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-black transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-white/[0.08] bg-gray-700 px-5 text-sm font-medium text-gray-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[background-color,transform] duration-150 ease-out hover:bg-gray-600 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
 
+  .btn-ghost {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm text-gray-300 transition-colors duration-150 ease-out hover:bg-gray-700 hover:text-gray-100 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* Forms */
   .input-base {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-black placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply h-11 w-full rounded-[10px] border border-white/[0.08] bg-gray-700 px-3.5 text-sm text-gray-100 placeholder:text-gray-500 transition-colors duration-150 ease-out focus:border-primary-500/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  textarea.input-base {
+    @apply h-auto py-3;
   }
 
   .label-base {
-    @apply mb-2 block text-sm font-medium text-black;
+    @apply mb-2 block text-sm font-medium text-gray-300;
+  }
+
+  /* Text roles */
+  .text-meta {
+    @apply font-mono text-xs text-gray-400 tabular-nums;
+  }
+
+  .page-title {
+    @apply text-[28px] font-medium leading-tight tracking-[-0.01em] text-gray-100 sm:text-[32px];
+  }
+
+  /* Signature: viewfinder corner brackets around whatever the coach is looking at */
+  .viewfinder {
+    position: relative;
+  }
+  .viewfinder::before,
+  .viewfinder::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    border-color: #c4f04a;
+    border-style: solid;
+  }
+  .viewfinder::before {
+    top: -1px;
+    left: -1px;
+    border-width: 1.5px 0 0 1.5px;
+  }
+  .viewfinder::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 1.5px 1.5px 0;
   }
 }
 
@@ -110,19 +148,19 @@
 
   /* Animation utilities */
   .animate-fade-in {
-    animation: fadeIn 0.3s ease-out;
+    animation: fadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .animate-slide-up {
-    animation: slideUp 0.3s ease-out;
+    animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .animate-slide-down {
-    animation: slideDown 0.3s ease-out;
+    animation: slideDown 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .animate-scale-in {
-    animation: scaleIn 0.2s ease-out;
+    animation: scaleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @keyframes fadeIn {
@@ -165,6 +203,6 @@
 
   /* Skeleton loading animation */
   .skeleton {
-    @apply bg-gray-200 animate-pulse rounded;
+    @apply bg-gray-700 animate-pulse rounded-md;
   }
 }

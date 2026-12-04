@@ -1,28 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { urbanist } from '@/fonts/urbanist';
-import { Inter, Poppins } from 'next/font/google';
+import { plexSans, plexMono } from '@/fonts/fonts';
 import '@/styles/globals.css';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { Analytics } from '@vercel/analytics/next';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-});
-
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-poppins',
-});
-
 export const metadata: Metadata = {
   title: {
-    default: 'GymMind.ai - AI-Powered Gym Coach',
+    default: 'GymMind.ai - Your training plan and coach',
     template: '%s | GymMind.ai',
   },
   description:
-    'Your intelligent gym companion. Get personalized workout plans, nutrition tracking, and real-time form analysis powered by AI.',
+    'Workout plans, meal logging and a training coach you can ask anything.',
   keywords: [
     'AI gym coach',
     'workout planner',
@@ -37,16 +25,16 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://gymmind.ai',
-    title: 'GymMind.ai - AI-Powered Gym Coach',
+    title: 'GymMind.ai - Your training plan and coach',
     description:
-      'Your intelligent gym companion. Get personalized workout plans, nutrition tracking, and real-time form analysis powered by AI.',
+      'Workout plans, meal logging and a training coach you can ask anything.',
     siteName: 'GymMind.ai',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GymMind.ai - AI-Powered Gym Coach',
+    title: 'GymMind.ai - Your training plan and coach',
     description:
-      'Your intelligent gym companion. Get personalized workout plans, nutrition tracking, and real-time form analysis powered by AI.',
+      'Workout plans, meal logging and a training coach you can ask anything.',
   },
   robots: {
     index: true,
@@ -55,10 +43,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
-  ],
+  themeColor: '#141415',
   width: 'device-width',
   initialScale: 1,
 };
@@ -69,8 +54,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${urbanist.variable} font-sans`}>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className={`${plexSans.variable} ${plexMono.variable} font-sans`}>
         <AuthProvider>{children}</AuthProvider>
         <Analytics />
       </body>

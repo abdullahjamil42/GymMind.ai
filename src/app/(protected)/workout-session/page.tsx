@@ -4,22 +4,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  ArrowLeft, 
-  Play, 
-  Pause, 
-  SkipForward, 
-  CheckCircle, 
-  Clock, 
-  Dumbbell,
-  Timer,
-  ChevronRight,
-  Trophy,
-  Flame,
-  RotateCcw,
+import {
+  Play,
+  SkipForward,
+  Check,
   X,
   Loader2
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface Exercise {
   name: string;
@@ -258,307 +250,297 @@ export default function WorkoutSessionPage() {
     return todayWorkout.exercises.reduce((acc, ex) => acc + ex.sets, 0);
   };
 
+  const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
-      </div>
+      <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+        <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading workout
+        </div>
+      </main>
     );
   }
 
   // No workout for today
   if (!todayWorkout) {
     return (
-      <div className="min-h-screen bg-gray-900">
-        <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-        
-        <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-          <div className="max-w-4xl mx-auto px-4 py-3">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-              <h1 className="text-xl font-bold text-white">Start Workout</h1>
-            </div>
-          </div>
-        </header>
+      <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+        <div className="mb-8">
+          <h1 className="page-title">Workout</h1>
+          <p className="mt-2 text-sm text-gray-300">{todayLabel}</p>
+        </div>
 
-        <main className="max-w-4xl mx-auto px-4 py-12 relative z-10">
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-8 border border-gray-700 text-center">
-            <Dumbbell className="h-16 w-16 text-gray-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-white mb-2">No Workout Today</h2>
-            <p className="text-gray-400 mb-6">
-              It looks like today is a rest day or you haven't generated a workout plan yet.
-            </p>
-            <div className="flex justify-center gap-4">
-              <Link
-                href="/workout-plan"
-                className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition"
-              >
-                View Workout Plan
-              </Link>
-              <Link
-                href="/dashboard"
-                className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-              >
-                Back to Dashboard
-              </Link>
-            </div>
+        <div className="card-base max-w-2xl">
+          <h2 className="text-lg font-medium text-gray-100">Nothing scheduled today</h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-300">
+            Today is a rest day in your plan, or you haven&apos;t generated a plan yet.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/workout-plan" className="btn-primary">
+              View plan
+            </Link>
+            <Link href="/dashboard" className="btn-secondary">
+              Back to overview
+            </Link>
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
     );
   }
 
   // Workout complete screen
   if (workoutComplete) {
     return (
-      <div className="min-h-screen bg-gray-900">
-        <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-        
-        <main className="max-w-4xl mx-auto px-4 py-12 relative z-10">
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-8 border border-gray-700 text-center">
-            <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-6">
-              <Trophy className="h-10 w-10 text-green-500" />
-            </div>
-            <h2 className="text-3xl font-bold text-white mb-2">Workout Complete! 🎉</h2>
-            <p className="text-gray-400 mb-8">Great job crushing {todayWorkout.name}!</p>
-
-            <div className="grid grid-cols-3 gap-4 mb-8">
-              <div className="bg-gray-700/50 rounded-xl p-4">
-                <Clock className="h-6 w-6 text-primary-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-white">{formatTime(totalTime)}</p>
-                <p className="text-xs text-gray-400">Duration</p>
-              </div>
-              <div className="bg-gray-700/50 rounded-xl p-4">
-                <CheckCircle className="h-6 w-6 text-green-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-white">{getCompletedSets()}</p>
-                <p className="text-xs text-gray-400">Sets Completed</p>
-              </div>
-              <div className="bg-gray-700/50 rounded-xl p-4">
-                <Flame className="h-6 w-6 text-orange-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-white">{estimateCaloriesBurned()}</p>
-                <p className="text-xs text-gray-400">Calories Burned</p>
-              </div>
-            </div>
-
-            <div className="flex justify-center gap-4">
-              <Link
-                href="/dashboard"
-                className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition"
-              >
-                Back to Dashboard
-              </Link>
-              <Link
-                href="/progress"
-                className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-              >
-                View Progress
-              </Link>
-            </div>
+      <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+        <div className="mb-8">
+          <div className="flex items-center gap-2 text-sm text-[#4cc38a]">
+            <Check className="h-4 w-4" strokeWidth={1.5} />
+            Logged
           </div>
-        </main>
-      </div>
+          <h1 className="page-title mt-2">Workout complete</h1>
+          <p className="mt-2 text-sm text-gray-300">{todayWorkout.name}</p>
+        </div>
+
+        <div className="grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="card-base">
+            <p className="text-sm text-gray-400">Duration</p>
+            <p className="mt-2 font-mono text-[32px] font-medium leading-none tabular-nums text-primary-500">
+              {formatTime(totalTime)}
+            </p>
+          </div>
+          <div className="card-base">
+            <p className="text-sm text-gray-400">Sets completed</p>
+            <p className="mt-2 font-mono text-[32px] font-medium leading-none tabular-nums text-gray-100">
+              {getCompletedSets()}
+              <span className="text-base text-gray-500"> / {getTotalSets()}</span>
+            </p>
+          </div>
+          <div className="card-base">
+            <p className="text-sm text-gray-400">Calories, estimated</p>
+            <p className="mt-2 font-mono text-[32px] font-medium leading-none tabular-nums text-gray-100">
+              {estimateCaloriesBurned()}
+              <span className="text-base text-gray-500"> kcal</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/dashboard" className="btn-primary">
+            Back to overview
+          </Link>
+          <Link href="/progress" className="btn-secondary">
+            View progress
+          </Link>
+        </div>
+      </main>
     );
   }
 
   const currentExercise = todayWorkout.exercises[currentExerciseIndex];
+  const totalSets = getTotalSets();
+  const completedSets = getCompletedSets();
 
   return (
-    <div className="min-h-screen bg-gray-900">
-      <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <X className="h-5 w-5" />
-              </Link>
-              <div>
-                <h1 className="text-lg font-bold text-white">{todayWorkout.name}</h1>
-                <p className="text-xs text-gray-400">
-                  Exercise {currentExerciseIndex + 1} of {todayWorkout.exercises.length}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="text-lg font-mono text-white">{formatTime(totalTime)}</p>
-                <p className="text-xs text-gray-400">Elapsed</p>
-              </div>
-            </div>
-          </div>
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+      {/* Page header */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">{todayWorkout.name}</h1>
+          <p className="text-meta mt-2">
+            Exercise {currentExerciseIndex + 1} of {todayWorkout.exercises.length}
+            <span className="text-gray-600"> · </span>
+            {completedSets} / {totalSets} sets
+          </p>
         </div>
-      </header>
+        <div className="flex items-center gap-6">
+          <div className="text-right">
+            <p className="font-mono text-2xl leading-none tabular-nums text-gray-100">{formatTime(totalTime)}</p>
+            <p className="mt-1 text-xs text-gray-400">Elapsed</p>
+          </div>
+          <Link href="/dashboard" className="btn-ghost" aria-label="Exit workout">
+            <X className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+            Exit
+          </Link>
+        </div>
+      </div>
 
-      {/* Progress Bar */}
-      <div className="bg-gray-800 h-1">
-        <div 
-          className="bg-primary-500 h-full transition-all duration-300"
-          style={{ width: `${(getCompletedSets() / getTotalSets()) * 100}%` }}
+      {/* Session progress */}
+      <div className="mb-8 h-1 overflow-hidden rounded-sm bg-gray-700">
+        <div
+          className="h-full origin-left bg-gray-300 transition-transform duration-300 ease-out"
+          style={{ transform: `scaleX(${completedSets / totalSets})` }}
         />
       </div>
 
-      <main className="max-w-4xl mx-auto px-4 py-6 relative z-10">
-        {/* Start Workout Button (if not started) */}
-        {!workoutStartTime && (
-          <div className="text-center mb-8">
-            <button
-              onClick={startWorkout}
-              className="px-8 py-4 bg-primary-600 hover:bg-primary-700 text-white text-xl font-bold rounded-xl transition flex items-center gap-3 mx-auto"
-            >
-              <Play className="h-6 w-6" />
-              Start Workout
-            </button>
-          </div>
-        )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6">
+          {/* Start */}
+          {!workoutStartTime && (
+            <div className="card-base flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-base font-medium text-gray-100">{todayWorkout.exercises.length} exercises</h2>
+                <p className="text-meta mt-1">
+                  {totalSets} sets · about {todayWorkout.estimatedDuration} min
+                </p>
+              </div>
+              <button onClick={startWorkout} className="btn-primary">
+                <Play className="h-4 w-4" strokeWidth={1.5} />
+                Start workout
+              </button>
+            </div>
+          )}
 
-        {/* Rest Timer Overlay */}
-        {isResting && (
-          <div className="bg-gray-800/90 backdrop-blur-sm rounded-xl p-8 border border-gray-700 text-center mb-6">
-            <Timer className="h-12 w-12 text-primary-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">Rest Time</h2>
-            <p className="text-6xl font-mono font-bold text-primary-500 mb-4">
-              {formatTime(restTimeLeft)}
-            </p>
-            <button
-              onClick={skipRest}
-              className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-            >
-              Skip Rest
-            </button>
-          </div>
-        )}
+          {/* Rest timer */}
+          {isResting && (
+            <div className="card-base flex flex-col items-center py-12 text-center">
+              <p className="text-sm text-gray-400">Rest</p>
+              <p className="mt-3 font-mono text-[96px] font-medium leading-none tabular-nums tracking-[-0.02em] text-primary-500">
+                {formatTime(restTimeLeft)}
+              </p>
+              <p className="text-meta mt-4">
+                Next: set {currentSetIndex + 1} of {currentExercise.sets}, {currentExercise.name}
+              </p>
+              <button onClick={skipRest} className="btn-secondary mt-8">
+                <SkipForward className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                Skip rest
+              </button>
+            </div>
+          )}
 
-        {/* Current Exercise */}
-        {workoutStartTime && !isResting && (
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 overflow-hidden mb-6">
-            <div className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <span className="text-xs text-primary-500 font-medium uppercase">
-                    {currentExercise.muscleGroup}
-                  </span>
-                  <h2 className="text-2xl font-bold text-white mt-1">{currentExercise.name}</h2>
-                  <p className="text-gray-400 text-sm mt-1">{currentExercise.equipment}</p>
+          {/* Current exercise */}
+          {workoutStartTime && !isResting && (
+            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-800">
+              <div className="p-6">
+                <div className="mb-6 flex items-start justify-between gap-6">
+                  <div className="min-w-0">
+                    <p className="text-sm capitalize text-gray-400">{currentExercise.muscleGroup}</p>
+                    <h2 className="mt-1 text-2xl font-medium text-gray-100">{currentExercise.name}</h2>
+                    <p className="mt-1 text-sm capitalize text-gray-400">{currentExercise.equipment}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm text-gray-400">Set</p>
+                    <p className="mt-1 font-mono text-[40px] font-medium leading-none tabular-nums">
+                      <span className="text-primary-500">{currentSetIndex + 1}</span>
+                      <span className="text-gray-500">/{currentExercise.sets}</span>
+                    </p>
+                    <p className="text-meta mt-2">{currentExercise.reps} reps</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-lg font-bold text-white">
-                    Set {currentSetIndex + 1} / {currentExercise.sets}
-                  </p>
-                  <p className="text-sm text-gray-400">{currentExercise.reps} reps</p>
+
+                {currentExercise.instructions && (
+                  <div className="surface-raised mb-6 p-4">
+                    <p className="text-sm leading-relaxed text-gray-300">{currentExercise.instructions}</p>
+                  </div>
+                )}
+
+                {/* Inputs */}
+                <div className="mb-6 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="label-base">Reps done</label>
+                    <input
+                      type="number"
+                      value={repsInput}
+                      onChange={(e) => setRepsInput(e.target.value)}
+                      placeholder={currentExercise.reps}
+                      className="input-base h-14 text-center font-mono text-xl tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-base">
+                      Weight <span className="font-normal text-gray-500">optional</span>
+                    </label>
+                    <input
+                      type="number"
+                      value={weightInput}
+                      onChange={(e) => setWeightInput(e.target.value)}
+                      placeholder="lbs"
+                      className="input-base h-14 text-center font-mono text-xl tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-3">
+                  <button onClick={completeSet} className="btn-primary h-12 flex-1">
+                    <Check className="h-4 w-4" strokeWidth={1.5} />
+                    Complete set
+                  </button>
+                  <button
+                    onClick={skipExercise}
+                    className="btn-secondary h-12"
+                    title="Skip exercise"
+                  >
+                    <SkipForward className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Skip</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="bg-gray-700/50 rounded-lg p-4 mb-6">
-                <p className="text-gray-300 text-sm">{currentExercise.instructions}</p>
-              </div>
-
-              {/* Input Fields */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Reps Completed</label>
-                  <input
-                    type="number"
-                    value={repsInput}
-                    onChange={(e) => setRepsInput(e.target.value)}
-                    placeholder={currentExercise.reps}
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white text-center text-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary-500"
+              {/* Set progress */}
+              <div className="flex items-center gap-2 border-t border-white/[0.08] bg-gray-950/40 px-6 py-4">
+                {Array.from({ length: currentExercise.sets }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={cn(
+                      'h-1.5 flex-1 rounded-sm',
+                      idx < currentSetIndex ? 'bg-gray-300' :
+                      idx === currentSetIndex ? 'bg-primary-500' : 'bg-gray-700'
+                    )}
                   />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Weight (optional)</label>
-                  <input
-                    type="number"
-                    value={weightInput}
-                    onChange={(e) => setWeightInput(e.target.value)}
-                    placeholder="lbs"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white text-center text-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  />
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3">
-                <button
-                  onClick={completeSet}
-                  className="flex-1 px-6 py-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2"
-                >
-                  <CheckCircle className="h-5 w-5" />
-                  Complete Set
-                </button>
-                <button
-                  onClick={skipExercise}
-                  className="px-4 py-4 bg-gray-700 hover:bg-gray-600 text-white rounded-xl transition"
-                  title="Skip Exercise"
-                >
-                  <SkipForward className="h-5 w-5" />
-                </button>
+                ))}
               </div>
             </div>
+          )}
+        </div>
 
-            {/* Set Progress */}
-            <div className="bg-gray-900/50 px-6 py-4 flex items-center gap-2">
-              {Array.from({ length: currentExercise.sets }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`flex-1 h-2 rounded-full ${
-                    idx < currentSetIndex ? 'bg-green-500' :
-                    idx === currentSetIndex ? 'bg-primary-500' : 'bg-gray-700'
-                  }`}
-                />
-              ))}
-            </div>
+        {/* Queue */}
+        <aside className="h-fit overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-800">
+          <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+            <h3 className="text-sm font-medium text-gray-100">Queue</h3>
+            <span className="text-meta">{todayWorkout.exercises.length} exercises</span>
           </div>
-        )}
-
-        {/* Exercise List */}
-        <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 overflow-hidden">
-          <div className="p-4 border-b border-gray-700">
-            <h3 className="font-semibold text-white">Exercise Queue</h3>
-          </div>
-          <div className="divide-y divide-gray-700">
+          <ol className="p-2">
             {todayWorkout.exercises.map((exercise, idx) => {
               const progress = exerciseProgress[idx];
               const isActive = idx === currentExerciseIndex;
               const isCompleted = progress?.completed;
 
               return (
-                <div
+                <li
                   key={idx}
-                  className={`p-4 flex items-center gap-4 ${
-                    isActive ? 'bg-primary-600/10' : ''
-                  }`}
+                  className={cn(
+                    'relative flex items-center gap-3 rounded-[10px] px-3 py-2.5',
+                    isActive && 'bg-gray-700'
+                  )}
                 >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    isCompleted ? 'bg-green-500' :
-                    isActive ? 'bg-primary-500' : 'bg-gray-700'
-                  }`}>
+                  {isActive && (
+                    <span className="absolute inset-y-2 left-0 w-0.5 rounded-sm bg-primary-500" aria-hidden />
+                  )}
+                  <span className="flex w-6 shrink-0 justify-center">
                     {isCompleted ? (
-                      <CheckCircle className="h-4 w-4 text-white" />
+                      <Check className="h-4 w-4 text-[#4cc38a]" strokeWidth={1.5} />
                     ) : (
-                      <span className="text-white text-sm font-bold">{idx + 1}</span>
+                      <span className={cn('font-mono text-xs tabular-nums', isActive ? 'text-gray-100' : 'text-gray-500')}>
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
                     )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`font-medium truncate ${isCompleted ? 'text-gray-400' : 'text-white'}`}>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('truncate text-sm', isCompleted ? 'text-gray-400' : 'text-gray-100')}>
                       {exercise.name}
                     </p>
-                    <p className="text-xs text-gray-400">
-                      {exercise.sets} sets × {exercise.reps}
+                    <p className="text-meta mt-0.5">
+                      {exercise.sets} × {exercise.reps}
                     </p>
                   </div>
-                  {isActive && (
-                    <ChevronRight className="h-5 w-5 text-primary-500" />
-                  )}
-                </div>
+                </li>
               );
             })}
-          </div>
-        </div>
-      </main>
-    </div>
+          </ol>
+        </aside>
+      </div>
+    </main>
   );
 }

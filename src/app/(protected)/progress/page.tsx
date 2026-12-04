@@ -3,21 +3,15 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { 
-  ArrowLeft, 
-  Loader2, 
-  TrendingUp, 
+import {
+  Loader2,
+  TrendingUp,
   TrendingDown,
-  Flame,
-  Clock,
   Dumbbell,
   Scale,
   Trophy,
   Calendar,
   Plus,
-  Target,
-  BarChart3,
-  Activity
 } from 'lucide-react';
 
 interface ProgressStats {
@@ -122,286 +116,274 @@ export default function ProgressPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
-      </div>
+      <main className="mx-auto flex min-h-[60vh] max-w-[1440px] items-center justify-center px-6 py-8 lg:px-8">
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading progress
+        </div>
+      </main>
     );
   }
 
+  const weightEntries = entries.filter(e => e.type === 'weight');
+  const achievementEntries = entries.filter(e => e.type === 'achievement');
+  const workoutEntries = entries.filter(e => e.type === 'workout');
+  const maxWorkouts = getMaxWorkouts();
+  const weeklyTotal = weeklySummary.reduce((sum, w) => sum + w.count, 0);
+
+  const statCards = [
+    { label: 'Workouts', value: String(stats?.totalWorkouts || 0), note: `last ${range} days` },
+    { label: 'Current streak', value: String(stats?.currentStreak || 0), note: 'days in a row' },
+    { label: 'Time trained', value: formatDuration(stats?.totalDuration || 0), note: `last ${range} days` },
+    { label: 'Calories burned', value: (stats?.totalCalories || 0).toLocaleString(), note: 'estimated, kcal' },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-900">
-      <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-              <div>
-                <h1 className="text-xl font-bold text-white">Progress Tracking</h1>
-                <p className="text-sm text-gray-400">Monitor your fitness journey</p>
-              </div>
-            </div>
-            <select
-              value={range}
-              onChange={(e) => setRange(e.target.value)}
-              className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm"
-            >
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="365">Last year</option>
-            </select>
-          </div>
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+      {/* Page header */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Progress</h1>
+          <p className="mt-1 text-sm text-gray-300">Sessions, time under the bar and bodyweight over time</p>
         </div>
-      </header>
+        <select
+          value={range}
+          onChange={(e) => setRange(e.target.value)}
+          className="input-base h-9 w-auto pr-8"
+          aria-label="Range"
+        >
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last year</option>
+        </select>
+      </div>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 relative z-10">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Dumbbell className="h-5 w-5 text-primary-500" />
-              <span className="text-sm text-gray-400">Workouts</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{stats?.totalWorkouts || 0}</p>
-            <p className="text-xs text-gray-500">in {range} days</p>
+      {/* Stats */}
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {statCards.map((s) => (
+          <div key={s.label} className="card-base p-5">
+            <p className="text-sm text-gray-300">{s.label}</p>
+            <p className="mt-3 font-mono text-[28px] font-medium leading-none tabular-nums text-gray-100">
+              {s.value}
+            </p>
+            <p className="text-meta mt-2">{s.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Weekly workouts: main chart */}
+        <section className="card-base lg:col-span-2">
+          <div className="mb-6 flex items-baseline justify-between">
+            <h2 className="text-base font-medium text-gray-100">Workouts per week</h2>
+            <span className="text-meta">last 8 weeks · {weeklyTotal} total</span>
           </div>
 
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Flame className="h-5 w-5 text-orange-500" />
-              <span className="text-sm text-gray-400">Current Streak</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{stats?.currentStreak || 0}</p>
-            <p className="text-xs text-gray-500">days in a row</p>
-          </div>
-
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="h-5 w-5 text-blue-500" />
-              <span className="text-sm text-gray-400">Total Time</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{formatDuration(stats?.totalDuration || 0)}</p>
-            <p className="text-xs text-gray-500">exercising</p>
-          </div>
-
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="h-5 w-5 text-green-500" />
-              <span className="text-sm text-gray-400">Calories</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{stats?.totalCalories?.toLocaleString() || 0}</p>
-            <p className="text-xs text-gray-500">burned</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Weekly Chart */}
-          <div className="lg:col-span-2 bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary-500" />
-                Weekly Workouts
-              </h2>
-            </div>
-
-            {weeklySummary.length > 0 ? (
-              <div className="space-y-3">
-                {weeklySummary.map((week, idx) => (
-                  <div key={idx} className="flex items-center gap-4">
-                    <span className="text-sm text-gray-400 w-16">{week.week}</span>
-                    <div className="flex-1 bg-gray-700/50 rounded-full h-8 overflow-hidden">
-                      <div 
-                        className="h-full bg-gradient-to-r from-primary-600 to-primary-400 rounded-full flex items-center justify-end pr-3 transition-all duration-500"
-                        style={{ width: `${Math.max((week.count / getMaxWorkouts()) * 100, week.count > 0 ? 15 : 0)}%` }}
-                      >
-                        {week.count > 0 && (
-                          <span className="text-sm font-bold text-white">{week.count}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+          {weeklySummary.length > 0 ? (
+            <div className="relative h-72">
+              {/* Grid lines */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="border-t border-white/[0.08]" />
                 ))}
               </div>
-            ) : (
-              <div className="text-center py-8">
-                <Calendar className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-                <p className="text-gray-400">No workout data yet</p>
-                <p className="text-sm text-gray-500">Complete workouts to see your progress</p>
+              <div className="absolute inset-0 flex items-end gap-3">
+                {weeklySummary.map((week, idx) => {
+                  const isCurrent = idx === weeklySummary.length - 1;
+                  return (
+                    <div key={idx} className="flex h-full flex-1 flex-col items-center justify-end">
+                      <div className="flex w-full flex-1 flex-col items-center justify-end pb-2">
+                        {week.count > 0 && (
+                          <span
+                            className={`mb-1.5 font-mono text-xs tabular-nums ${
+                              isCurrent ? 'text-gray-100' : 'text-gray-400'
+                            }`}
+                          >
+                            {week.count}
+                          </span>
+                        )}
+                        <div
+                          className={`w-full max-w-12 rounded-t-md transition-[height] duration-500 ease-out ${
+                            isCurrent ? 'bg-primary-500' : 'bg-gray-600'
+                          }`}
+                          style={{ height: `${(week.count / maxWorkouts) * 100}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`h-4 font-mono text-xs leading-4 tabular-nums ${
+                          isCurrent ? 'text-gray-100' : 'text-gray-400'
+                        }`}
+                      >
+                        {week.week}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          ) : (
+            <div className="py-12 text-center">
+              <Calendar className="mx-auto mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+              <p className="text-sm text-gray-100">No workout data yet</p>
+              <p className="mt-1 text-sm text-gray-400">Finished workouts show up here by week</p>
+            </div>
+          )}
+        </section>
+
+        {/* Bodyweight */}
+        <section className="card-base">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-medium text-gray-100">Bodyweight</h2>
+            <button
+              onClick={() => setShowWeightModal(true)}
+              className="btn-ghost h-8 w-8 px-0"
+              aria-label="Log weight"
+              title="Log weight"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+            </button>
           </div>
 
-          {/* Weight Tracking */}
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <Scale className="h-5 w-5 text-primary-500" />
-                Weight
-              </h2>
-              <button
-                onClick={() => setShowWeightModal(true)}
-                className="p-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition"
-              >
-                <Plus className="h-4 w-4" />
+          {stats?.currentWeight ? (
+            <div className="pb-2">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-[32px] font-medium leading-none tabular-nums text-gray-100">
+                  {stats.currentWeight}
+                </span>
+                <span className="font-mono text-sm text-gray-400">lbs</span>
+              </div>
+
+              {stats.weightChange !== null && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-gray-300">
+                  {stats.weightChange < 0 ? (
+                    <TrendingDown className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                  ) : stats.weightChange > 0 ? (
+                    <TrendingUp className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                  ) : null}
+                  <span className="font-mono tabular-nums text-gray-100">
+                    {stats.weightChange > 0 ? '+' : ''}{stats.weightChange} lbs
+                  </span>
+                  <span className="text-gray-400">vs first entry in range</span>
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="py-8 text-center">
+              <Scale className="mx-auto mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+              <p className="text-sm text-gray-100">No weight logged</p>
+              <button onClick={() => setShowWeightModal(true)} className="btn-secondary mt-4 h-9 px-4">
+                Log weight
               </button>
             </div>
+          )}
 
-            {stats?.currentWeight ? (
-              <div className="text-center py-4">
-                <p className="text-4xl font-bold text-white mb-1">{stats.currentWeight}</p>
-                <p className="text-sm text-gray-400">lbs</p>
-                
-                {stats.weightChange !== null && (
-                  <div className={`mt-4 flex items-center justify-center gap-2 ${
-                    stats.weightChange < 0 ? 'text-green-500' : stats.weightChange > 0 ? 'text-yellow-500' : 'text-gray-400'
-                  }`}>
-                    {stats.weightChange < 0 ? (
-                      <TrendingDown className="h-5 w-5" />
-                    ) : stats.weightChange > 0 ? (
-                      <TrendingUp className="h-5 w-5" />
-                    ) : null}
-                    <span className="font-medium">
-                      {stats.weightChange > 0 ? '+' : ''}{stats.weightChange} lbs
-                    </span>
+          {/* Recent weight entries */}
+          {weightEntries.length > 0 && (
+            <ul className="mt-4 divide-y divide-white/[0.08] border-t border-white/[0.08]">
+              {weightEntries.slice(0, 5).map((entry, idx) => (
+                <li key={idx} className="flex items-center justify-between py-2.5 text-sm">
+                  <span className="font-mono tabular-nums text-gray-400">
+                    {new Date(entry.date).toLocaleDateString()}
+                  </span>
+                  <span className="font-mono tabular-nums text-gray-100">{entry.data.weight} lbs</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Achievements + recent workouts */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <section className="card-base">
+          <h2 className="mb-4 text-base font-medium text-gray-100">Achievements</h2>
+
+          {achievementEntries.length > 0 ? (
+            <ul className="divide-y divide-white/[0.08]">
+              {achievementEntries.map((achievement, idx) => (
+                <li key={idx} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                  <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-100">{achievement.data.achievementName}</p>
+                    <p className="mt-0.5 text-sm text-gray-400">{achievement.data.description}</p>
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <Scale className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-                <p className="text-gray-400">No weight logged</p>
-                <button
-                  onClick={() => setShowWeightModal(true)}
-                  className="mt-4 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition text-sm"
-                >
-                  Log Weight
-                </button>
-              </div>
-            )}
-
-            {/* Recent weight entries */}
-            <div className="mt-4 space-y-2">
-              {entries
-                .filter(e => e.type === 'weight')
-                .slice(0, 5)
-                .map((entry, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-sm bg-gray-700/30 rounded-lg px-3 py-2">
-                    <span className="text-gray-400">
-                      {new Date(entry.date).toLocaleDateString()}
-                    </span>
-                    <span className="text-white font-medium">{entry.data.weight} lbs</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Achievements */}
-        <div className="mt-6 bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-6">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-            <Trophy className="h-5 w-5 text-yellow-500" />
-            Achievements
-          </h2>
-
-          {entries.filter(e => e.type === 'achievement').length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {entries
-                .filter(e => e.type === 'achievement')
-                .map((achievement, idx) => (
-                  <div key={idx} className="bg-gradient-to-br from-yellow-900/30 to-orange-900/30 border border-yellow-700/50 rounded-xl p-4 text-center">
-                    <Trophy className="h-8 w-8 text-yellow-500 mx-auto mb-2" />
-                    <h3 className="font-bold text-white">{achievement.data.achievementName}</h3>
-                    <p className="text-xs text-gray-400 mt-1">{achievement.data.description}</p>
-                  </div>
-                ))}
-            </div>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="text-center py-8">
-              <Trophy className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-              <p className="text-gray-400">No achievements yet</p>
-              <p className="text-sm text-gray-500">Complete workouts to unlock achievements!</p>
+            <div className="py-8 text-center">
+              <Trophy className="mx-auto mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+              <p className="text-sm text-gray-100">No achievements yet</p>
+              <p className="mt-1 text-sm text-gray-400">They are earned by finishing workouts</p>
             </div>
           )}
-        </div>
+        </section>
+        <section className="card-base lg:col-span-2">
+          <h2 className="mb-4 text-base font-medium text-gray-100">Recent workouts</h2>
 
-        {/* Recent Activity */}
-        <div className="mt-6 bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-6">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-            <Activity className="h-5 w-5 text-primary-500" />
-            Recent Activity
-          </h2>
-
-          {entries.filter(e => e.type === 'workout').length > 0 ? (
-            <div className="space-y-3">
-              {entries
-                .filter(e => e.type === 'workout')
-                .slice(0, 10)
-                .map((entry, idx) => (
-                  <div key={idx} className="flex items-center gap-4 bg-gray-700/30 rounded-lg p-4">
-                    <div className="w-10 h-10 rounded-full bg-primary-600/20 flex items-center justify-center">
-                      <Dumbbell className="h-5 w-5 text-primary-500" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-white font-medium">{entry.data.workoutName || 'Workout'}</p>
-                      <p className="text-sm text-gray-400">
-                        {entry.data.duration} min • {entry.data.setsCompleted || 0} sets • {entry.data.caloriesBurned || 0} cal
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-gray-400">
-                        {new Date(entry.date).toLocaleDateString()}
-                      </p>
-                    </div>
+          {workoutEntries.length > 0 ? (
+            <ul className="divide-y divide-white/[0.08]">
+              {workoutEntries.slice(0, 10).map((entry, idx) => (
+                <li key={idx} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <Dumbbell className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-gray-100">{entry.data.workoutName || 'Workout'}</p>
+                    <p className="text-meta mt-0.5">
+                      {entry.data.duration} min · {entry.data.setsCompleted || 0} sets · {entry.data.caloriesBurned || 0} kcal
+                    </p>
                   </div>
-                ))}
-            </div>
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-gray-400">
+                    {new Date(entry.date).toLocaleDateString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="text-center py-8">
-              <Dumbbell className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-              <p className="text-gray-400">No workouts logged yet</p>
-              <Link
-                href="/workout-session"
-                className="inline-block mt-4 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition text-sm"
-              >
-                Start a Workout
+            <div className="py-8 text-center">
+              <Dumbbell className="mx-auto mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+              <p className="text-sm text-gray-100">No workouts logged yet</p>
+              <Link href="/workout-session" className="btn-primary mt-4 h-9 px-4">
+                Start a workout
               </Link>
             </div>
           )}
-        </div>
-      </main>
+        </section>
 
-      {/* Weight Modal */}
+      </div>
+
+      {/* Weight modal */}
       {showWeightModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-gray-800 rounded-xl border border-gray-700 p-6 w-full max-w-sm">
-            <h3 className="text-lg font-bold text-white mb-4">Log Weight</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-gray-800 p-6 animate-scale-in">
+            <h3 className="mb-4 text-base font-medium text-gray-100">Log weight</h3>
+            <label htmlFor="weight-input" className="label-base">
+              Weight (lbs)
+            </label>
             <input
+              id="weight-input"
               type="number"
               value={newWeight}
               onChange={(e) => setNewWeight(e.target.value)}
-              placeholder="Enter weight in lbs"
-              className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white text-center text-xl focus:outline-none focus:ring-2 focus:ring-primary-500 mb-4"
+              placeholder="182.4"
+              className="input-base mb-4 font-mono tabular-nums"
               step="0.1"
+              autoFocus
             />
             <div className="flex gap-3">
               <button
                 onClick={logWeight}
                 disabled={!newWeight || submitting}
-                className="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition disabled:opacity-50"
+                className="btn-primary flex-1"
               >
-                {submitting ? 'Saving...' : 'Save'}
+                {submitting ? 'Saving' : 'Save'}
               </button>
               <button
                 onClick={() => {
                   setShowWeightModal(false);
                   setNewWeight('');
                 }}
-                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -409,6 +391,6 @@ export default function ProgressPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

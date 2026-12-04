@@ -1,187 +1,297 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Brain, Dumbbell, Utensils, Video, MessageCircle, TrendingUp, ChevronDown, LogIn } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import Logo from '@/components/Logo';
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-gray-900 text-white">
+    <main className="min-h-screen bg-gray-900 text-gray-100">
       {/* Navigation */}
-      <nav className="container-wrapper py-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Brain className="h-8 w-8 text-primary-400" />
-            <span className="font-heading text-2xl font-bold">GymMind.ai</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/login" className="hidden sm:block text-gray-300 hover:text-white transition-colors">
-              Log in
-            </Link>
-            <Link href="/login" className="sm:hidden">
-              <LogIn className="h-6 w-6 text-gray-300 hover:text-white" />
-            </Link>
-            <Link href="/signup" className="btn-primary">
-              Get Started
-            </Link>
-          </div>
+      <nav className="container-wrapper flex h-16 items-center justify-between">
+        <Logo />
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="btn-ghost">
+            Log in
+          </Link>
+          <Link href="/signup" className="btn-primary h-9 px-4">
+            Get started
+          </Link>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="container-wrapper py-20 text-center">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-6 inline-flex items-center rounded-full border border-primary-400/30 bg-primary-900/30 px-4 py-2 backdrop-blur-sm">
-            <span className="text-sm text-primary-300">AI-Powered Fitness Revolution</span>
-          </div>
-          <h1 className="mb-6 font-heading text-5xl font-bold leading-tight sm:text-6xl lg:text-7xl">
-            Your Personal
-            <span className="bg-gradient-to-r from-primary-400 to-primary-500 bg-clip-text text-transparent">
-              {' '}AI Gym Coach
-            </span>
+      {/* Hero */}
+      <section className="container-wrapper grid min-h-[calc(100svh-4rem)] items-center gap-12 py-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-16">
+        <div className="animate-slide-up">
+          <h1 className="text-[40px] font-medium leading-[1.04] tracking-[-0.03em] sm:text-[56px] lg:text-[68px]">
+            Train with a plan, not a guess
           </h1>
-          <p className="mb-10 text-xl text-gray-300 sm:text-2xl">
-            Get personalized workout plans, real-time form analysis, and intelligent nutrition tracking—all powered by cutting-edge AI.
+          <p className="mt-6 max-w-[36rem] text-lg leading-[1.6] text-gray-300">
+            GymMind builds your weekly plan from your goal and equipment, logs meals from a plain sentence and answers
+            training questions. Form check from your own videos is in beta.
           </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Link href="/signup" className="btn-primary text-lg px-8 py-4">
-              Start Free Today <ArrowRight className="ml-2 h-5 w-5" />
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <Link href="/signup" className="btn-primary h-12 px-6 text-[15px]">
+              Start free <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>
-            <Link href="#features" className="btn-secondary text-lg px-8 py-4 bg-transparent border-gray-600 text-gray-300 hover:bg-gray-800/60">
-              See Features
+            <Link href="#features" className="btn-secondary h-12 px-6 text-[15px]">
+              See what it does
             </Link>
           </div>
-          
-          {/* Scroll Indicator */}
-          <div className="mt-16 flex justify-center">
-            <div className="animate-bounce">
-              <ChevronDown className="h-6 w-6 text-gray-400 opacity-60" />
+        </div>
+
+        <FormPreview />
+      </section>
+
+      {/* Founder's note */}
+      <section className="border-t border-white/[0.08]">
+        <div className="container-wrapper grid gap-8 py-24 md:grid-cols-[200px_1fr] md:gap-16 lg:py-32">
+          <div className="flex items-center gap-4 md:flex-col md:items-start">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/profilepic.jpeg"
+              alt="Abdullah Jamil, founder"
+              className="h-14 w-14 rounded-full object-cover grayscale"
+            />
+            <div>
+              <p className="text-sm text-gray-100">Abdullah Jamil</p>
+              <p className="text-sm text-gray-400">Founder</p>
             </div>
           </div>
+          <blockquote className="max-w-[44rem] text-xl leading-[1.6] text-gray-200 sm:text-2xl sm:leading-[1.5]">
+            I built GymMind.ai for beginners. I struggled with inconsistent workouts and confusing nutrition advice
+            myself, so I wanted something that makes training personal and less intimidating, whether it is your first
+            week in a gym or you are tuning a routine you have run for years.
+          </blockquote>
         </div>
       </section>
 
-      {/* Founder's Note */}
-      <section className="container-wrapper py-20">
-        <div className="mx-auto max-w-4xl">
-          <div className="bg-gray-800/60 backdrop-blur-sm border border-gray-700 rounded-2xl p-8 text-center">
-            <div className="mb-6">
-              <div className="mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-4">
-                <img src="/profilepic.jpeg" alt="Founder Abdullah Jamil" className="w-20 h-20 rounded-full object-cover border-2 border-black" />
-              </div>
-              <h3 className="text-2xl font-bold mb-2">A Note from the Founder</h3>
-              <p className="text-primary-400 font-medium">Abdullah Jamil</p>
+      {/* Features */}
+      <section id="features" className="border-t border-white/[0.08] scroll-mt-8">
+        <div className="container-wrapper py-24 lg:py-32">
+          <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:gap-16">
+            <div>
+              <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[40px]">
+                What it does
+              </h2>
+              <p className="mt-4 max-w-sm text-gray-300">Six tools that share one profile, so each one knows your goal, level and equipment.</p>
             </div>
-            <blockquote className="text-lg text-gray-300 leading-relaxed italic">
-              "I designed GymMind.ai specifically to help beginners navigate their fitness journey with confidence. 
-              Having struggled with inconsistent workouts and confusing nutrition advice myself, I wanted to create 
-              an AI-powered platform that makes fitness accessible, personalized, and less intimidating. Whether you're 
-              stepping into a gym for the first time or looking to optimize your routine, GymMind.ai is your intelligent 
-              companion that grows with you every step of the way."
-            </blockquote>
+            <dl className="grid gap-x-12 sm:grid-cols-2">
+              {FEATURES.map((f, i) => (
+                <div key={f.title} className="border-t border-white/[0.08] py-6">
+                  <dt className="flex items-baseline gap-3">
+                    <span className="text-meta">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="text-[17px] font-medium text-gray-100">{f.title}</span>
+                  </dt>
+                  <dd className="mt-2 pl-8 text-[15px] leading-[1.6] text-gray-300">{f.description}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="container-wrapper py-20">
-        <div className="mb-16 text-center">
-          <h2 className="mb-4 font-heading text-4xl font-bold">AI-Powered Features</h2>
-          <p className="text-xl text-gray-300">Everything you need for your fitness journey</p>
-        </div>
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {/* Feature Cards */}
-          <FeatureCard
-            icon={<Dumbbell className="h-8 w-8" />}
-            title="Smart Workout Plans"
-            description="AI generates personalized weekly workout plans based on your goals, experience, and available equipment."
-          />
-          <FeatureCard
-            icon={<Video className="h-8 w-8" />}
-            title="Form Analysis"
-            description="Upload your exercise videos and get instant AI-powered feedback on your form with correction suggestions."
-          />
-          <FeatureCard
-            icon={<Utensils className="h-8 w-8" />}
-            title="Nutrition Tracking"
-            description="Simply describe what you ate and AI calculates calories and macros automatically."
-          />
-          <FeatureCard
-            icon={<MessageCircle className="h-8 w-8" />}
-            title="24/7 AI Coach"
-            description="Chat with your personal AI gym assistant anytime for advice, motivation, and answers."
-          />
-          <FeatureCard
-            icon={<TrendingUp className="h-8 w-8" />}
-            title="Progress Tracking"
-            description="Visualize your fitness journey with smart analytics and AI-powered progress predictions."
-          />
-          <FeatureCard
-            icon={<Brain className="h-8 w-8" />}
-            title="Routine Optimizer"
-            description="Get AI analysis of your current routine with suggestions for improvement."
-          />
+      {/* How it works */}
+      <section className="border-t border-white/[0.08]">
+        <div className="container-wrapper py-24 lg:py-32">
+          <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[40px]">How it works</h2>
+          <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="rounded-2xl border border-white/[0.08] bg-gray-800 p-6">
+                <span className="text-meta">Step {i + 1}</span>
+                <h3 className="mt-6 text-[17px] font-medium text-gray-100">{s.title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.6] text-gray-300">{s.description}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="container-wrapper py-20">
-        <div className="mb-16 text-center">
-          <h2 className="mb-4 font-heading text-4xl font-bold">How It Works</h2>
-          <p className="text-xl text-gray-300">Get started in three simple steps</p>
-        </div>
-        <div className="grid gap-8 md:grid-cols-3">
-          <StepCard number="1" title="Create Your Profile" description="Tell us about your fitness goals, experience level, and preferences." />
-          <StepCard number="2" title="Get AI Plans" description="Receive personalized workout and nutrition plans tailored to you." />
-          <StepCard number="3" title="Train & Track" description="Follow your plan, log progress, and let AI optimize your journey." />
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="container-wrapper py-20">
-        <div className="rounded-3xl bg-gradient-to-r from-primary-600 to-primary-700 p-12 text-center shadow-xl">
-          <h2 className="mb-4 font-heading text-4xl font-bold text-white">Ready to Transform?</h2>
-          <p className="mb-8 text-xl text-primary-100">Join thousands of users achieving their fitness goals with AI.</p>
-          <Link href="/signup" className="inline-flex items-center justify-center rounded-lg bg-white px-8 py-4 text-lg font-medium text-primary-700 transition-colors hover:bg-gray-50 shadow-lg">
-            Start Your Journey <ArrowRight className="ml-2 h-5 w-5" />
+      {/* CTA */}
+      <section className="border-t border-white/[0.08]">
+        <div className="container-wrapper flex flex-col items-start justify-between gap-8 py-24 md:flex-row md:items-end lg:py-32">
+          <div>
+            <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.02em] sm:text-[40px]">
+              Bring your next set
+            </h2>
+            <p className="mt-4 max-w-md text-gray-300">Make a profile and get your first training week.</p>
+          </div>
+          <Link href="/signup" className="btn-primary h-12 px-6 text-[15px]">
+            Create your profile <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </Link>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-800 py-12">
-        <div className="container-wrapper">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <div className="flex items-center gap-2">
-              <Brain className="h-6 w-6 text-primary-400" />
-              <span className="font-heading text-xl font-bold">GymMind.ai</span>
-            </div>
-            <p className="text-gray-400">© 2026 GymMind.ai. All rights reserved.</p>
-          </div>
+      <footer className="border-t border-white/[0.08]">
+        <div className="container-wrapper flex flex-col items-start justify-between gap-4 py-10 sm:flex-row sm:items-center">
+          <Logo />
+          <p className="text-sm text-gray-400">© 2026 GymMind.ai</p>
         </div>
       </footer>
     </main>
   );
 }
 
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
+const FEATURES = [
+  {
+    title: 'Workout plans',
+    description: 'A weekly plan built from your goal, experience and the equipment you have.',
+  },
+  {
+    title: 'Form check, in beta',
+    description: 'Upload a video of a lift and get coaching notes on a frame. Pose detection on your own footage is still being built.',
+  },
+  {
+    title: 'Nutrition log',
+    description: 'Type what you ate in a sentence and get the calories and macros worked out.',
+  },
+  {
+    title: 'Coach chat',
+    description: 'Ask about training, recovery or a missed session, any time of day.',
+  },
+  {
+    title: 'Progress',
+    description: 'Workouts per week, streaks, training time and body weight in one place.',
+  },
+  {
+    title: 'Routine analyzer',
+    description: 'Enter your current split and see the weekly sets each muscle group gets, and where it is out of balance.',
+  },
+];
+
+const STEPS = [
+  { title: 'Set up your profile', description: 'Your goal, experience level, schedule and equipment.' },
+  { title: 'Get your plan', description: 'A training week fitted to that profile.' },
+  { title: 'Train and log', description: 'Follow the plan, log sets and meals, and ask the coach when a lift feels off.' },
+];
+
+/** Hero moment: an example form-check result. Pose skeleton, bar path vs mid-foot, joint angles and the result card. */
+// Geometry (viewBox 500x600, lifter facing right). Angles in the card are computed from these points.
+const J = {
+  head: [218, 148],
+  shoulder: [190, 190],
+  elbow: [164, 226],
+  hand: [182, 186],
+  hip: [68, 300],
+  knee: [188, 318],
+  ankle: [130, 424],
+  toe: [182, 432],
+} as const;
+const MID_FOOT_X = 150;
+
+function FormPreview() {
+  const joints = [J.shoulder, J.elbow, J.hand, J.hip, J.knee, J.ankle, J.toe];
   return (
-    <div className="bg-gray-800/60 backdrop-blur-sm border border-gray-700 rounded-xl p-6 hover:border-primary-500/50 transition-colors">
-      <div className="mb-4 inline-flex rounded-lg bg-primary-900/30 p-3 text-primary-400">
-        {icon}
+    <figure className="relative mx-auto w-full max-w-[560px] animate-fade-in lg:max-w-none">
+      <div className="relative aspect-square overflow-hidden rounded-[20px] border border-white/[0.08] bg-gray-950">
+        <svg viewBox="0 30 500 500" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          {/* Floor */}
+          <rect x="0" y="436" width="500" height="164" fill="#141415" />
+          <line x1="0" y1="436" x2="500" y2="436" stroke="#ffffff" strokeOpacity="0.1" />
+          {/* Height scale on the left edge */}
+          {Array.from({ length: 12 }).map((_, i) => (
+            <line
+              key={i}
+              x1="20"
+              x2={i % 2 === 0 ? 34 : 28}
+              y1={84 + i * 32}
+              y2={84 + i * 32}
+              stroke="#ffffff"
+              strokeOpacity="0.14"
+            />
+          ))}
+
+          {/* Mid-foot reference and the bar path drifting ahead of it */}
+          <line x1={MID_FOOT_X} y1="72" x2={MID_FOOT_X} y2="436" stroke="#ededed" strokeOpacity="0.3" strokeDasharray="2 6" />
+          <path d={`M${MID_FOOT_X} 96 C 152 130, 176 160, 186 186`} stroke="#c4f04a" strokeWidth="1.5" fill="none" />
+          <text x={MID_FOOT_X + 8} y="84" fill="#85858b" fontSize="12" fontFamily="var(--font-mono)">
+            mid-foot
+          </text>
+
+          {/* Plate on the bar, behind the lifter */}
+          <circle cx="186" cy="186" r="44" fill="#1c1c1f" stroke="#ffffff" strokeOpacity="0.14" />
+          <circle cx="186" cy="186" r="28" fill="none" stroke="#ffffff" strokeOpacity="0.07" />
+
+          {/* Skeleton */}
+          <g stroke="#ededed" strokeWidth="3" strokeLinecap="round" fill="none">
+            <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.head[0] - 12} y2={J.head[1] + 16} />
+            <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.hip[0]} y2={J.hip[1]} />
+            <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.elbow[0]} y2={J.elbow[1]} />
+            <line x1={J.elbow[0]} y1={J.elbow[1]} x2={J.hand[0]} y2={J.hand[1]} />
+            <line x1={J.hip[0]} y1={J.hip[1]} x2={J.knee[0]} y2={J.knee[1]} />
+            <line x1={J.knee[0]} y1={J.knee[1]} x2={J.ankle[0]} y2={J.ankle[1]} />
+            <line x1={J.ankle[0]} y1={J.ankle[1]} x2={J.toe[0]} y2={J.toe[1]} />
+          </g>
+          <circle cx={J.head[0]} cy={J.head[1]} r="20" fill="#0f0f10" stroke="#ededed" strokeWidth="3" />
+
+          {/* Knee angle arc: thigh to shin, 69 degrees */}
+          <path d="M160.3 313.9 A 28 28 0 0 0 174.2 342.3" stroke="#c4f04a" strokeWidth="1.5" fill="none" />
+          <text x="196" y="352" fill="#c4f04a" fontSize="14" fontFamily="var(--font-mono)">
+            69°
+          </text>
+
+          {joints.map(([cx, cy]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill="#c4f04a" stroke="#0f0f10" strokeWidth="2" />
+          ))}
+        </svg>
+
+        {/* Viewfinder lock on the subject */}
+        <div className="viewfinder absolute left-[8%] top-[16%] h-[67%] w-[44%]" aria-hidden="true" />
+
+        <div className="absolute left-5 right-5 top-5 flex items-center justify-between font-mono text-xs text-gray-400">
+          <span>squat_set2.mp4</span>
+          <span className="tabular-nums">rep 3 / 5</span>
+        </div>
+
+        <ResultCard className="absolute right-4 top-14 hidden w-[280px] sm:block" />
       </div>
-      <h3 className="mb-2 font-heading text-xl font-semibold text-white">{title}</h3>
-      <p className="text-gray-300">{description}</p>
+      <ResultCard className="mt-3 sm:hidden" />
+      <p className="mt-3 text-meta">Form check preview, in beta</p>
+    </figure>
+  );
+}
+
+function ResultCard({ className = '' }: { className?: string }) {
+  return (
+    <div
+      className={`rounded-2xl border border-white/[0.08] bg-gray-800 p-5 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${className}`}
+    >
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm text-gray-300">Form score</span>
+        <span className="font-mono text-[28px] font-medium leading-none tabular-nums text-primary-500">82</span>
+      </div>
+      <ul className="mt-4 space-y-2 border-t border-white/[0.08] pt-4 font-mono text-xs tabular-nums">
+        <JointRow name="Knee" value="69°" range="60–90°" status="good" />
+        <JointRow name="Hip" value="51°" range="45–80°" status="good" />
+        <JointRow name="Torso lean" value="48°" range="30–45°" status="warning" />
+      </ul>
+      <p className="mt-4 text-[13px] leading-5 text-gray-300">
+        The bar drifts ahead of mid-foot as your chest drops. Brace before you descend.
+      </p>
     </div>
   );
 }
 
-function StepCard({ number, title, description }: { number: string; title: string; description: string }) {
+function JointRow({
+  name,
+  value,
+  range,
+  status,
+}: {
+  name: string;
+  value: string;
+  range: string;
+  status: 'good' | 'warning';
+}) {
   return (
-    <div className="text-center">
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-600 font-heading text-2xl font-bold text-white shadow-lg">
-        {number}
-      </div>
-      <h3 className="mb-2 font-heading text-xl font-semibold text-white">{title}</h3>
-      <p className="text-gray-300">{description}</p>
-    </div>
+    <li className="flex items-center gap-3">
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${status === 'good' ? 'bg-[#4cc38a]' : 'bg-[#d6a54a]'}`}
+        aria-label={status}
+      />
+      <span className="flex-1 text-gray-300">{name}</span>
+      <span className="text-gray-100">{value}</span>
+      <span className="w-16 text-right text-gray-500">{range}</span>
+    </li>
   );
 }

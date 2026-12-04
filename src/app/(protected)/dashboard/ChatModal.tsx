@@ -2,16 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
-import {
-  Send,
-  Loader2,
-  Trash2,
-  Bot,
-  User,
-  Sparkles,
-  MessageCircle,
-  X,
-} from "lucide-react";
+import { Send, Loader2, Trash2, Bot, MessageSquare, X } from "lucide-react";
 
 /* ---------- Scrollbar Styles ---------- */
 if (typeof document !== "undefined") {
@@ -23,14 +14,14 @@ if (typeof document !== "undefined") {
         width: 8px;
       }
       .chat-scrollbar::-webkit-scrollbar-track {
-        background: #1f2937;
+        background: transparent;
       }
       .chat-scrollbar::-webkit-scrollbar-thumb {
-        background: #4b5563;
+        background: #2a2a2d;
         border-radius: 4px;
       }
       .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #6b7280;
+        background: #3a3a3e;
       }
     `;
     document.head.appendChild(style);
@@ -151,68 +142,57 @@ export default function ChatModal({ onClose }: { onClose: () => void }) {
 
   if (loading || status === "loading") {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60">
-        <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 animate-fade-in">
+        <Loader2 className="h-5 w-5 animate-spin text-gray-400" strokeWidth={1.5} />
       </div>
     );
   }
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-lg"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 animate-fade-in"
       onClick={onClose}
     >
-      {/* ---------- MODAL ---------- */}
       <div
-        className="
-          bg-gray-900
-          rounded-2xl
-          shadow-2xl
-          w-full max-w-2xl
-          h-[85vh] max-h-[85vh]
-          flex flex-col
-          relative
-          border border-gray-800
-        "
+        className="relative flex h-[85vh] max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-900 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="Coach chat"
       >
-        {/* Close */}
-        
-
         {/* Header */}
-        <header className="px-6 py-4 border-b border-gray-800 bg-black/80 sticky top-0 z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary-600 flex items-center justify-center">
-                <Bot className="text-white" />
-              </div>
-              <div>
-                <h1 className="text-white font-bold">GymMind AI</h1>
-                <p className="text-xs text-gray-400">AI Fitness Coach</p>
-              </div>
-            </div>
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] bg-gray-950 px-5">
+          <div>
+            <h2 className="text-sm font-medium text-gray-100">Coach</h2>
+            <p className="text-xs text-gray-400">Training, form and food questions</p>
+          </div>
+          <div className="flex items-center gap-1">
             {messages.length > 0 && (
-              <div className="flex items-center gap-4">
-                <button onClick={clearHistory} className="text-gray-400 hover:text-red-400">
-                  <Trash2 />
-                </button>
-                <button
-                  onClick={onClose}
-                  className="text-gray-400 hover:text-white z-20"
-                >
-                  <X />
-                </button>
-              </div>
+              <button
+                onClick={clearHistory}
+                className="btn-ghost h-9 w-9 px-0 hover:text-[#e5484d]"
+                aria-label="Clear chat history"
+                title="Clear chat history"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+              </button>
             )}
+            <button
+              onClick={onClose}
+              className="btn-ghost h-9 w-9 px-0"
+              aria-label="Close"
+              title="Close"
+            >
+              <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </button>
           </div>
         </header>
 
         {/* Messages */}
-        <main className="flex-1 overflow-y-auto chat-scrollbar px-6 py-6">
+        <main className="chat-scrollbar flex-1 overflow-y-auto px-5 py-6">
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center">
-              <Sparkles className="h-10 w-10 text-primary-500 mb-4" />
-              <p className="text-gray-400">Ask me anything about fitness 💪</p>
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <MessageSquare className="mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+              <p className="text-sm text-gray-300">Ask about training, form or food</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -223,17 +203,20 @@ export default function ChatModal({ onClose }: { onClose: () => void }) {
                     m.role === "user" ? "justify-end" : "justify-start"
                   }`}
                 >
-                  {m.role === "assistant" && <Bot className="text-primary-500" />}
+                  {m.role === "assistant" && (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-gray-800">
+                      <Bot className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                    </span>
+                  )}
                   <div
-                    className={`px-4 py-3 rounded-xl max-w-[75%] ${
+                    className={`max-w-[75%] rounded-xl px-4 py-3 ${
                       m.role === "user"
-                        ? "bg-primary-600 text-white"
-                        : "bg-gray-800 text-gray-100"
+                        ? "bg-gray-700 text-gray-100"
+                        : "border border-white/[0.08] bg-gray-800 text-gray-100"
                     }`}
                   >
-                    <p className="text-sm whitespace-pre-wrap">{m.content}</p>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{m.content}</p>
                   </div>
-                  {m.role === "user" && <User className="text-gray-400" />}
                 </div>
               ))}
               <div ref={messagesEndRef} />
@@ -242,24 +225,29 @@ export default function ChatModal({ onClose }: { onClose: () => void }) {
         </main>
 
         {/* Input */}
-        <footer className="border-t border-gray-800 bg-black/80 px-6 py-4 sticky bottom-0">
-          <div className="flex gap-3">
+        <footer className="shrink-0 border-t border-white/[0.08] bg-gray-950 px-5 py-4">
+          <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask something..."
+              placeholder="Ask the coach"
               rows={1}
-              className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white resize-none"
+              className="input-base flex-1 resize-none"
               disabled={sending}
             />
             <button
               onClick={sendMessage}
               disabled={!inputValue.trim() || sending}
-              className="bg-primary-600 text-white px-4 rounded-xl"
+              className="btn-primary w-11 shrink-0 px-0"
+              aria-label="Send"
             >
-              {sending ? <Loader2 className="animate-spin" /> : <Send />}
+              {sending ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+              ) : (
+                <Send className="h-4 w-4" strokeWidth={1.5} />
+              )}
             </button>
           </div>
         </footer>

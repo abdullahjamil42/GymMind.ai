@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Info } from 'lucide-react';
+import Logo from '@/components/Logo';
 
 type FitnessGoal = 'lose-weight' | 'build-muscle' | 'gain-strength' | 'improve-endurance' | 'maintain-fitness' | 'general-health';
 type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 type TrainingLocation = 'gym' | 'home' | 'both';
 type Gender = 'male' | 'female' | 'other' | 'prefer-not-to-say';
+
+const STEP_NAMES = ['About you', 'Goal', 'Schedule', 'Health'];
 
 const DAYS_OF_WEEK = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -86,80 +90,95 @@ export default function OnboardingPage() {
     }
   };
 
+  const chip = (selected: boolean) =>
+    `rounded-[10px] border text-sm transition-colors duration-150 ease-out ${
+      selected
+        ? 'border-primary-500/60 bg-gray-700 text-gray-100'
+        : 'border-white/[0.08] bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-gray-100'
+    }`;
+
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12">
-      <div className="max-w-2xl mx-auto">
-        {/* Progress Bar */}
-        <div className="mb-8">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-600">Step {step} of 4</span>
-            <span className="text-sm text-gray-600">{Math.round((step / 4) * 100)}%</span>
+    <div className="flex min-h-screen flex-col bg-gray-900 px-6 lg:px-8">
+      <header className="flex h-16 items-center">
+        <Logo href="/" />
+      </header>
+
+      <main className="mx-auto w-full max-w-[560px] flex-1 py-12">
+        {/* Step indicator */}
+        <div className="mb-10">
+          <div className="flex items-baseline justify-between">
+            <span className="text-meta">Step {step} of 4</span>
+            <span className="text-meta">{STEP_NAMES[step - 1]}</span>
           </div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="mt-3 h-0.5 w-full overflow-hidden rounded-full bg-gray-700">
             <div
-              className="h-full bg-primary-600 transition-all duration-300"
+              className="h-full bg-primary-500 transition-[width] duration-300 ease-out"
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </div>
 
-        {/* Content Card */}
-        <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-200">
-          <h1 className="text-3xl font-bold text-black mb-2">Welcome to GymMind.ai!</h1>
-          <p className="text-gray-600 mb-8">Let's personalize your fitness journey</p>
+        <h1 className="page-title">Set up your training profile</h1>
+        <p className="mt-2 text-sm text-gray-300">
+          Your coach uses this to build the first plan and set targets
+        </p>
 
-          {error && (
-            <div className="bg-red-50 border border-red-500 text-red-700 px-4 py-3 rounded-lg mb-6">
-              {error}
-            </div>
-          )}
+        {error && (
+          <div
+            role="alert"
+            className="mt-6 rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-3.5 py-3 text-sm text-[#ff9592]"
+          >
+            {error}
+          </div>
+        )}
 
+        <div className="mt-10">
           {/* Step 1: Personal Info */}
           {step === 1 && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-semibold text-black mb-4">Personal Information</h2>
-              
+            <div className="space-y-5">
+              <h2 className="text-lg font-medium text-gray-100">About you</h2>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                  <label className="label-base">First name</label>
                   <input
                     type="text"
                     value={formData.firstName}
                     onChange={(e) => updateField('firstName', e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    placeholder="John"
+                    className="input-base"
+                    placeholder="Alex"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                  <label className="label-base">Last name</label>
                   <input
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => updateField('lastName', e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    placeholder="Doe"
+                    className="input-base"
+                    placeholder="Rivera"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-2">Date of Birth</label>
+                <label className="label-base">Date of birth</label>
                 <input
                   type="date"
                   value={formData.dateOfBirth}
                   onChange={(e) => updateField('dateOfBirth', e.target.value)}
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="input-base [color-scheme:dark]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-2">Gender</label>
+                <label className="label-base">Gender</label>
                 <select
                   value={formData.gender}
                   onChange={(e) => updateField('gender', e.target.value)}
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="input-base"
                 >
-                  <option value="">Select gender</option>
+                  <option value="">Select</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
                   <option value="other">Other</option>
@@ -169,22 +188,26 @@ export default function OnboardingPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-dark-300 mb-2">Height (cm)</label>
+                  <label className="label-base">
+                    Height <span className="font-mono text-xs font-normal text-gray-400">cm</span>
+                  </label>
                   <input
                     type="number"
                     value={formData.height}
                     onChange={(e) => updateField('height', e.target.value)}
-                    className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    className="input-base font-mono tabular-nums"
                     placeholder="175"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-dark-300 mb-2">Weight (kg)</label>
+                  <label className="label-base">
+                    Weight <span className="font-mono text-xs font-normal text-gray-400">kg</span>
+                  </label>
                   <input
                     type="number"
                     value={formData.weight}
                     onChange={(e) => updateField('weight', e.target.value)}
-                    className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    className="input-base font-mono tabular-nums"
                     placeholder="70"
                   />
                 </div>
@@ -194,52 +217,46 @@ export default function OnboardingPage() {
 
           {/* Step 2: Fitness Goals */}
           {step === 2 && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-semibold text-white mb-4">Fitness Goals</h2>
-              
+            <div className="space-y-8">
+              <h2 className="text-lg font-medium text-gray-100">Goal</h2>
+
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-3">What's your primary goal?</label>
-                <div className="grid grid-cols-1 gap-3">
+                <label className="label-base mb-3">Primary goal</label>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {[
-                    { value: 'lose-weight', label: '🔥 Lose Weight', desc: 'Burn fat and get leaner' },
-                    { value: 'build-muscle', label: '💪 Build Muscle', desc: 'Gain size and strength' },
-                    { value: 'gain-strength', label: '🏋️ Gain Strength', desc: 'Increase power and performance' },
-                    { value: 'improve-endurance', label: '🏃 Improve Endurance', desc: 'Boost stamina and cardio' },
-                    { value: 'maintain-fitness', label: '⚖️ Maintain Fitness', desc: 'Stay in current shape' },
-                    { value: 'general-health', label: '🌟 General Health', desc: 'Overall wellness' },
+                    { value: 'lose-weight', label: 'Lose weight', desc: 'Burn fat and get leaner' },
+                    { value: 'build-muscle', label: 'Build muscle', desc: 'Gain size and strength' },
+                    { value: 'gain-strength', label: 'Gain strength', desc: 'Lift heavier on the main lifts' },
+                    { value: 'improve-endurance', label: 'Improve endurance', desc: 'Build stamina and cardio' },
+                    { value: 'maintain-fitness', label: 'Maintain fitness', desc: 'Stay in current shape' },
+                    { value: 'general-health', label: 'General health', desc: 'Move well, feel better' },
                   ].map((goal) => (
                     <button
+                      type="button"
                       key={goal.value}
                       onClick={() => updateField('fitnessGoal', goal.value)}
-                      className={`p-4 rounded-lg border-2 text-left transition ${
-                        formData.fitnessGoal === goal.value
-                          ? 'border-primary-500 bg-primary-500/10'
-                          : 'border-dark-700 bg-dark-800 hover:border-dark-600'
-                      }`}
+                      className={`${chip(formData.fitnessGoal === goal.value)} px-4 py-3 text-left`}
                     >
-                      <div className="font-semibold text-white">{goal.label}</div>
-                      <div className="text-sm text-dark-400">{goal.desc}</div>
+                      <div className="font-medium text-gray-100">{goal.label}</div>
+                      <div className="mt-0.5 text-sm text-gray-400">{goal.desc}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-3">Experience Level</label>
-                <div className="grid grid-cols-3 gap-3">
+                <label className="label-base mb-3">Experience</label>
+                <div className="grid grid-cols-3 gap-2">
                   {[
                     { value: 'beginner', label: 'Beginner' },
                     { value: 'intermediate', label: 'Intermediate' },
                     { value: 'advanced', label: 'Advanced' },
                   ].map((level) => (
                     <button
+                      type="button"
                       key={level.value}
                       onClick={() => updateField('experienceLevel', level.value)}
-                      className={`p-4 rounded-lg border-2 text-center transition ${
-                        formData.experienceLevel === level.value
-                          ? 'border-primary-500 bg-primary-500/10 text-white'
-                          : 'border-dark-700 bg-dark-800 text-dark-300 hover:border-dark-600'
-                      }`}
+                      className={`${chip(formData.experienceLevel === level.value)} h-11 px-3`}
                     >
                       {level.label}
                     </button>
@@ -251,25 +268,22 @@ export default function OnboardingPage() {
 
           {/* Step 3: Training Preferences */}
           {step === 3 && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-semibold text-white mb-4">Training Preferences</h2>
-              
+            <div className="space-y-8">
+              <h2 className="text-lg font-medium text-gray-100">Schedule</h2>
+
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-3">Where do you train?</label>
-                <div className="grid grid-cols-3 gap-3">
+                <label className="label-base mb-3">Where you train</label>
+                <div className="grid grid-cols-3 gap-2">
                   {[
-                    { value: 'gym', label: '🏢 Gym' },
-                    { value: 'home', label: '🏠 Home' },
-                    { value: 'both', label: '🔄 Both' },
+                    { value: 'gym', label: 'Gym' },
+                    { value: 'home', label: 'Home' },
+                    { value: 'both', label: 'Both' },
                   ].map((location) => (
                     <button
+                      type="button"
                       key={location.value}
                       onClick={() => updateField('trainingLocation', location.value)}
-                      className={`p-4 rounded-lg border-2 text-center transition ${
-                        formData.trainingLocation === location.value
-                          ? 'border-primary-500 bg-primary-500/10 text-white'
-                          : 'border-dark-700 bg-dark-800 text-dark-300 hover:border-dark-600'
-                      }`}
+                      className={`${chip(formData.trainingLocation === location.value)} h-11 px-3`}
                     >
                       {location.label}
                     </button>
@@ -278,19 +292,19 @@ export default function OnboardingPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-3">Available Training Days</label>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="mb-3 flex items-baseline justify-between">
+                  <label className="label-base mb-0">Training days</label>
+                  <span className="text-meta">{formData.availableDays.length} / 7</span>
+                </div>
+                <div className="grid grid-cols-7 gap-2">
                   {DAYS_OF_WEEK.map((day) => (
                     <button
+                      type="button"
                       key={day}
                       onClick={() => toggleDay(day)}
-                      className={`p-3 rounded-lg border-2 text-center text-sm transition ${
-                        formData.availableDays.includes(day)
-                          ? 'border-primary-500 bg-primary-500/10 text-white'
-                          : 'border-dark-700 bg-dark-800 text-dark-300 hover:border-dark-600'
-                      }`}
+                      className={`${chip(formData.availableDays.includes(day))} h-11 font-mono text-xs`}
                     >
-                      {day.slice(0, 3).toUpperCase()}
+                      {day.charAt(0).toUpperCase() + day.slice(1, 3)}
                     </button>
                   ))}
                 </div>
@@ -300,71 +314,66 @@ export default function OnboardingPage() {
 
           {/* Step 4: Health Information */}
           {step === 4 && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-semibold text-white mb-4">Health Information</h2>
-              
+            <div className="space-y-5">
+              <h2 className="text-lg font-medium text-gray-100">Health</h2>
+
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-2">
-                  Any injuries? (comma-separated, optional)
+                <label className="label-base">
+                  Injuries <span className="font-normal text-gray-400">optional, comma separated</span>
                 </label>
                 <textarea
                   value={formData.injuries}
                   onChange={(e) => updateField('injuries', e.target.value)}
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500 h-24"
-                  placeholder="e.g., knee injury, lower back pain"
+                  className="input-base h-24 resize-none"
+                  placeholder="Left knee, lower back"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark-300 mb-2">
-                  Medical conditions? (comma-separated, optional)
+                <label className="label-base">
+                  Medical conditions <span className="font-normal text-gray-400">optional, comma separated</span>
                 </label>
                 <textarea
                   value={formData.medicalConditions}
                   onChange={(e) => updateField('medicalConditions', e.target.value)}
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500 h-24"
-                  placeholder="e.g., asthma, diabetes"
+                  className="input-base h-24 resize-none"
+                  placeholder="Asthma, diabetes"
                 />
               </div>
 
-              <div className="bg-primary-500/10 border border-primary-500 rounded-lg p-4">
-                <p className="text-sm text-primary-300">
-                  ℹ️ This information helps us create a safe and personalized workout plan for you.
-                  Always consult with a healthcare professional before starting any new exercise program.
+              <div className="flex gap-3 rounded-xl border border-white/[0.08] bg-gray-800 p-4">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                <p className="text-sm text-gray-300">
+                  Your plan avoids movements that load what you list here. It is not medical advice, so check
+                  with a doctor before starting a new program.
                 </p>
               </div>
             </div>
           )}
 
           {/* Navigation Buttons */}
-          <div className="flex justify-between mt-8 pt-6 border-t border-dark-800">
+          <div className="mt-10 flex items-center justify-between border-t border-white/[0.08] pt-6">
             <button
+              type="button"
               onClick={handleBack}
               disabled={step === 1}
-              className="px-6 py-3 bg-dark-800 text-white rounded-lg hover:bg-dark-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-ghost"
             >
               Back
             </button>
-            
+
             {step < 4 ? (
-              <button
-                onClick={handleNext}
-                className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition"
-              >
-                Next
+              <button type="button" onClick={handleNext} className="btn-primary">
+                Continue
               </button>
             ) : (
-              <button
-                onClick={handleSubmit}
-                disabled={loading}
-                className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition disabled:opacity-50"
-              >
-                {loading ? 'Completing...' : 'Complete Setup'}
+              <button type="button" onClick={handleSubmit} disabled={loading} className="btn-primary">
+                {loading ? 'Saving…' : 'Build my plan'}
               </button>
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -3,20 +3,15 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { 
-  Dumbbell, 
-  RefreshCw, 
-  Calendar, 
-  Clock, 
-  ChevronDown, 
-  ChevronUp,
+import {
+  RefreshCw,
+  Clock,
+  ChevronDown,
   Info,
-  ArrowLeft,
   Loader2,
-  Sparkles,
   X
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface Exercise {
   name: string;
@@ -148,255 +143,289 @@ export default function WorkoutPlanPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500 mx-auto mb-4" />
-          <p className="text-gray-400">Loading workout plan...</p>
+      <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+        <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading plan
         </div>
-      </div>
+      </main>
     );
   }
 
+  const WEEK = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
   return (
-    <div className="min-h-screen bg-gray-900">
-      <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-      
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-              <div>
-                <h1 className="text-xl font-bold text-white">AI Workout Plan</h1>
-                <p className="text-sm text-gray-400">Your personalized training program</p>
-              </div>
-            </div>
-            <button
-              onClick={generateNewPlan}
-              disabled={generating}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition disabled:opacity-50"
-            >
-              {generating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4" />
-                  {workoutPlan ? 'Regenerate' : 'Generate Plan'}
-                </>
-              )}
-            </button>
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+      {/* Page header */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Plan</h1>
+          <p className="mt-2 text-sm text-gray-300">
+            {workoutPlan
+              ? `${workoutPlan.weeklyPlan.length} training days a week`
+              : 'Built from your goal, experience level and training days'}
+          </p>
+        </div>
+        {workoutPlan && (
+          <button
+            onClick={generateNewPlan}
+            disabled={generating}
+            className="btn-secondary"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                Generating
+              </>
+            ) : (
+              <>
+                <RefreshCw className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                Regenerate
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div className="mb-6 rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-sm text-[#f08b8e]">
+          {error}
+        </div>
+      )}
+
+      {/* No plan */}
+      {!workoutPlan && !generating && (
+        <div className="card-base max-w-2xl">
+          <h2 className="text-lg font-medium text-gray-100">No plan yet</h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-300">
+            GymMind builds a weekly plan from your fitness goal, experience level and the days you can train.
+          </p>
+          <button
+            onClick={generateNewPlan}
+            disabled={generating}
+            className="btn-primary mt-6"
+          >
+            Generate plan
+          </button>
+        </div>
+      )}
+
+      {/* Generating */}
+      {generating && (
+        <div className="card-base flex max-w-2xl items-start gap-4">
+          <Loader2 className="mt-0.5 h-[18px] w-[18px] shrink-0 animate-spin text-gray-400" strokeWidth={1.5} />
+          <div>
+            <h2 className="text-lg font-medium text-gray-100">Building your plan</h2>
+            <p className="mt-1 text-sm text-gray-300">
+              Working from your goal, experience level and training days
+            </p>
           </div>
         </div>
-      </header>
+      )}
 
-      <main className="max-w-4xl mx-auto px-4 py-8 relative z-10">
-        {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg mb-6">
-            {error}
-          </div>
-        )}
-
-        {/* No Plan State */}
-        {!workoutPlan && !generating && (
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-12 text-center">
-            <Sparkles className="h-16 w-16 text-primary-500 mx-auto mb-6" />
-            <h2 className="text-2xl font-bold text-white mb-4">Generate Your AI Workout Plan</h2>
-            <p className="text-gray-400 mb-8 max-w-md mx-auto">
-              Our AI will create a personalized workout plan based on your fitness goals, experience level, and available training days.
-            </p>
-            <button
-              onClick={generateNewPlan}
-              disabled={generating}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-            >
-              <Dumbbell className="h-5 w-5" />
-              Generate My Plan
-            </button>
-          </div>
-        )}
-
-        {/* Generating State */}
-        {generating && (
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-12 text-center">
-            <div className="relative mx-auto w-20 h-20 mb-6">
-              <Loader2 className="h-20 w-20 animate-spin text-primary-500" />
-              <Dumbbell className="h-8 w-8 text-primary-500 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-4">Creating Your Plan...</h2>
-            <p className="text-gray-400">
-              Our AI is designing a personalized workout program just for you.
-            </p>
-          </div>
-        )}
-
-        {/* Workout Plan Display */}
-        {workoutPlan && !generating && (
-          <div className="space-y-6">
-            {/* Plan Overview */}
-            <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-white">Your Weekly Plan</h2>
-                  <p className="text-sm text-gray-400">
-                    {workoutPlan.weeklyPlan.length} training days per week
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowExplanation(!showExplanation)}
-                  className="flex items-center gap-1 text-sm text-primary-500 hover:text-primary-400"
-                >
-                  <Info className="h-4 w-4" />
-                  {showExplanation ? 'Hide' : 'Why this plan?'}
-                </button>
+      {/* Plan */}
+      {workoutPlan && !generating && (
+        <div className="space-y-6">
+          {/* Week overview */}
+          <section className="card-base">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-medium text-gray-100">Week</h2>
+                <p className="text-meta mt-1">
+                  {workoutPlan.weeklyPlan.length} of 7 days
+                </p>
               </div>
-              
-              {showExplanation && workoutPlan.explanation && (
-                <div className="bg-primary-500/10 border border-primary-500/30 rounded-lg p-4 mb-4">
-                  <p className="text-sm text-gray-300 whitespace-pre-wrap">{workoutPlan.explanation}</p>
-                </div>
-              )}
-
-              {/* Weekly Overview Grid */}
-              <div className="grid grid-cols-7 gap-2">
-                {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => {
-                  const workoutDay = workoutPlan.weeklyPlan.find(d => d.day === day);
-                  return (
-                    <button
-                      key={day}
-                      onClick={() => workoutDay && setExpandedDay(expandedDay === day ? null : day)}
-                      className={`p-2 rounded-lg text-center transition ${
-                        workoutDay 
-                          ? 'bg-primary-500/20 hover:bg-primary-500/30 cursor-pointer border border-primary-500/30' 
-                          : 'bg-gray-700/50 text-gray-500 border border-gray-700'
-                      } ${expandedDay === day ? 'ring-2 ring-primary-500' : ''}`}
-                    >
-                      <div className="text-xs font-medium text-gray-300">{DAY_LABELS[day].slice(0, 3)}</div>
-                      {workoutDay && (
-                        <Dumbbell className="h-4 w-4 mx-auto mt-1 text-primary-500" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                onClick={() => setShowExplanation(!showExplanation)}
+                className="btn-ghost -mr-3 -mt-1"
+              >
+                <Info className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                {showExplanation ? 'Hide reasoning' : 'Why this plan'}
+              </button>
             </div>
 
-            {/* Workout Days */}
-            {workoutPlan.weeklyPlan.map((day) => (
-              <div key={day.day} className="bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700 overflow-hidden">
-                <button
-                  onClick={() => setExpandedDay(expandedDay === day.day ? null : day.day)}
-                  className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-700/50 transition"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-primary-500/20 flex items-center justify-center">
-                      <Dumbbell className="h-6 w-6 text-primary-500" />
-                    </div>
-                    <div className="text-left">
-                      <h3 className="font-bold text-white">{DAY_LABELS[day.day]}</h3>
-                      <p className="text-sm text-gray-400">{day.name}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1 text-sm text-gray-400">
-                      <Clock className="h-4 w-4" />
-                      {day.estimatedDuration} min
-                    </div>
-                    {expandedDay === day.day ? (
-                      <ChevronUp className="h-5 w-5 text-gray-400" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-gray-400" />
+            {showExplanation && workoutPlan.explanation && (
+              <div className="surface-raised mb-5 p-4">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{workoutPlan.explanation}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-7 gap-2">
+              {WEEK.map((day) => {
+                const workoutDay = workoutPlan.weeklyPlan.find(d => d.day === day);
+                const selected = expandedDay === day;
+                return (
+                  <button
+                    key={day}
+                    onClick={() => workoutDay && setExpandedDay(expandedDay === day ? null : day)}
+                    disabled={!workoutDay}
+                    className={cn(
+                      'relative flex min-h-[72px] flex-col justify-between overflow-hidden rounded-[10px] border p-3 text-left transition-colors duration-150 ease-out',
+                      workoutDay
+                        ? 'border-white/[0.08] bg-gray-700 hover:bg-gray-600'
+                        : 'cursor-default border-white/[0.04] bg-transparent',
+                      selected && 'border-primary-500/50 bg-gray-700'
                     )}
-                  </div>
-                </button>
+                  >
+                    {selected && <span className="absolute inset-x-0 top-0 h-0.5 bg-primary-500" aria-hidden />}
+                    <span className={cn('font-mono text-xs', workoutDay ? 'text-gray-300' : 'text-gray-500')}>
+                      {DAY_LABELS[day].slice(0, 3)}
+                    </span>
+                    <span
+                      className={cn(
+                        'mt-2 hidden truncate text-xs md:block',
+                        workoutDay ? 'text-gray-100' : 'text-gray-500'
+                      )}
+                    >
+                      {workoutDay ? workoutDay.name : 'Rest'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-                {expandedDay === day.day && (
-                  <div className="px-6 pb-6 border-t border-gray-700">
-                    {/* Focus Areas */}
-                    <div className="flex flex-wrap gap-2 py-4">
-                      {day.focus.map((area) => (
-                        <span
-                          key={area}
-                          className="px-3 py-1 bg-gray-700/50 text-gray-300 text-sm rounded-full capitalize"
-                        >
-                          {area}
-                        </span>
-                      ))}
+          {/* Days */}
+          <div className="space-y-3">
+            {workoutPlan.weeklyPlan.map((day) => {
+              const open = expandedDay === day.day;
+              return (
+                <section
+                  key={day.day}
+                  className="overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-800"
+                >
+                  <button
+                    onClick={() => setExpandedDay(expandedDay === day.day ? null : day.day)}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors duration-150 ease-out hover:bg-gray-700/40"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <span className="w-10 shrink-0 font-mono text-xs text-gray-400">
+                        {DAY_LABELS[day.day]?.slice(0, 3)}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-medium text-gray-100">{day.name}</h3>
+                        <p className="text-sm text-gray-400">{DAY_LABELS[day.day]}</p>
+                      </div>
                     </div>
+                    <div className="flex shrink-0 items-center gap-6">
+                      <span className="text-meta hidden sm:inline">
+                        {day.exercises.length} exercises
+                      </span>
+                      <span className="text-meta flex items-center gap-1.5">
+                        <Clock className="h-4 w-4" strokeWidth={1.5} />
+                        {day.estimatedDuration} min
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 text-gray-400 transition-transform duration-200 ease-out',
+                          open && 'rotate-180'
+                        )}
+                        strokeWidth={1.5}
+                      />
+                    </div>
+                  </button>
 
-                    {/* Exercise List */}
-                    <div className="space-y-3">
-                      {day.exercises.map((exercise, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-gray-900/50 rounded-xl p-4 border border-gray-700"
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium text-primary-500">#{idx + 1}</span>
-                                <h4 className="font-semibold text-white">{exercise.name}</h4>
-                              </div>
-                              <div className="flex flex-wrap gap-4 mt-2 text-sm text-gray-400">
-                                <span>{exercise.sets} sets × {exercise.reps} reps</span>
-                                <span>{exercise.restSeconds}s rest</span>
-                                <span className="capitalize">{exercise.equipment}</span>
-                              </div>
+                  {open && (
+                    <div className="border-t border-white/[0.08] px-6 pb-6">
+                      {/* Focus areas */}
+                      {day.focus.length > 0 && (
+                        <div className="flex flex-wrap gap-2 py-4">
+                          {day.focus.map((area) => (
+                            <span
+                              key={area}
+                              className="rounded-md bg-gray-700 px-2 py-1 text-xs capitalize text-gray-300"
+                            >
+                              {area}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Column labels */}
+                      <div className="hidden grid-cols-[32px_1fr_96px_72px_40px] gap-4 border-b border-white/[0.08] pb-2 text-xs text-gray-400 md:grid">
+                        <span>#</span>
+                        <span>Exercise</span>
+                        <span className="text-right">Sets × reps</span>
+                        <span className="text-right">Rest</span>
+                        <span />
+                      </div>
+
+                      {/* Exercises */}
+                      <ol className="divide-y divide-white/[0.06]">
+                        {day.exercises.map((exercise, idx) => (
+                          <li
+                            key={idx}
+                            className="grid grid-cols-[32px_1fr_40px] items-start gap-4 py-4 md:grid-cols-[32px_1fr_96px_72px_40px]"
+                          >
+                            <span className="pt-0.5 font-mono text-sm tabular-nums text-gray-500">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0">
+                              <h4 className="text-sm font-medium text-gray-100">{exercise.name}</h4>
+                              <p className="mt-1 text-xs capitalize text-gray-400">
+                                {exercise.equipment}
+                                <span className="font-mono normal-case tabular-nums md:hidden">
+                                  {' · '}{exercise.sets} × {exercise.reps} · {exercise.restSeconds}s rest
+                                </span>
+                              </p>
                               {exercise.instructions && (
-                                <p className="text-sm text-gray-500 mt-2">{exercise.instructions}</p>
+                                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-400">{exercise.instructions}</p>
                               )}
                             </div>
+                            <span className="hidden pt-0.5 text-right font-mono text-sm tabular-nums text-gray-100 md:block">
+                              {exercise.sets} × {exercise.reps}
+                            </span>
+                            <span className="hidden pt-0.5 text-right font-mono text-sm tabular-nums text-gray-300 md:block">
+                              {exercise.restSeconds}s
+                            </span>
                             <button
                               onClick={() => explainExercise(exercise.name)}
-                              className="ml-4 p-2 text-gray-500 hover:text-primary-500 transition"
-                              title="Get AI explanation"
+                              className="btn-ghost -mt-1.5 h-8 w-8 px-0"
+                              title="Explain this exercise"
+                              aria-label={`Explain ${exercise.name}`}
                             >
-                              <Info className="h-5 w-5" />
+                              <Info className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
                             </button>
-                          </div>
-                        </div>
-                      ))}
+                          </li>
+                        ))}
+                      </ol>
                     </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                  )}
+                </section>
+              );
+            })}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Exercise Explanation Modal */}
-        {(exerciseExplanation || loadingExplanation) && (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-            <div className="bg-gray-800 rounded-xl max-w-lg w-full max-h-[80vh] overflow-hidden border border-gray-700">
-              <div className="p-6 border-b border-gray-700 flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white">
-                  {loadingExplanation ? 'Loading...' : exerciseExplanation?.name}
-                </h3>
-                <button
-                  onClick={() => setExerciseExplanation(null)}
-                  className="text-gray-400 hover:text-white transition"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="p-6 overflow-y-auto max-h-[60vh]">
-                {loadingExplanation ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
-                  </div>
-                ) : (
-                  <p className="text-gray-300 whitespace-pre-wrap">{exerciseExplanation?.text}</p>
-                )}
-              </div>
+      {/* Exercise explanation */}
+      {(exerciseExplanation || loadingExplanation) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-2xl border border-white/[0.08] bg-gray-800">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
+              <h3 className="text-base font-medium text-gray-100">
+                {loadingExplanation ? 'Loading' : exerciseExplanation?.name}
+              </h3>
+              <button
+                onClick={() => setExerciseExplanation(null)}
+                className="btn-ghost -mr-2 h-8 w-8 px-0"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto p-6">
+              {loadingExplanation ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-[18px] w-[18px] animate-spin text-gray-400" strokeWidth={1.5} />
+                </div>
+              ) : (
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{exerciseExplanation?.text}</p>
+              )}
             </div>
           </div>
-        )}
-      </main>
-    </div>
+        </div>
+      )}
+    </main>
   );
 }

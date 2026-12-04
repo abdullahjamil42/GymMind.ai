@@ -1,23 +1,20 @@
 'use client';
 
-import { useSession, signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { 
-  Bot, 
-  Dumbbell, 
-  Calendar, 
-  TrendingUp, 
-  Utensils, 
-  Video, 
-  BarChart3,
-  Flame,
-  Activity,
-  Clock,
-  LogOut,
+import {
+  MessageSquare,
+  Dumbbell,
+  CalendarDays,
+  LineChart,
+  Utensils,
+  ScanLine,
   Loader2,
-  User
+  User,
+  Check,
+  ChevronRight,
 } from 'lucide-react';
 import ChatModal from './ChatModal';
 import { checkProfileCompletion, getProfileCompletionMessage, type ProfileCompletionStatus } from '@/lib/utils/profileCompletion';
@@ -157,229 +154,169 @@ export default function DashboardPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500" />
-          <p className="text-gray-400">Loading dashboard...</p>
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading overview
         </div>
       </div>
     );
   }
 
   const quickActions = [
-    { href: '/workout-session', icon: Dumbbell, title: 'Start Workout', description: 'Begin your training session', primary: true },
-    { href: '/workout-plan', icon: Calendar, title: 'View Plan', description: 'Check your workout schedule' },
-    { href: '/progress', icon: TrendingUp, title: 'Progress', description: 'Track your improvements' },
-    { href: '/nutrition', icon: Utensils, title: 'Nutrition', description: 'Log meals and track macros' },
-    { href: '/form-check', icon: Video, title: 'Form Check', description: 'AI-powered exercise analysis' },
-    { href: '/profile', icon: User, title: 'Edit Profile', description: 'Update your personal info' }
+    { href: '/workout-session', icon: Dumbbell, title: 'Start workout', description: 'Log today’s session', primary: true },
+    { href: '/workout-plan', icon: CalendarDays, title: 'View plan', description: 'Your weekly schedule' },
+    { href: '/progress', icon: LineChart, title: 'Progress', description: 'Workouts, weight and streaks' },
+    { href: '/nutrition', icon: Utensils, title: 'Nutrition', description: 'Log meals and macros' },
+    { href: '/form-check', icon: ScanLine, title: 'Form check', description: 'Upload a set for analysis' },
+    { href: '/profile', icon: User, title: 'Edit profile', description: 'Body stats and goals' }
+  ];
+
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const stats = [
+    { label: 'Workouts', value: progressStats.workoutsThisWeek.toLocaleString(), unit: '', context: 'this week', accent: true },
+    { label: 'Streak', value: progressStats.currentStreak.toLocaleString(), unit: 'd', context: 'days in a row' },
+    { label: 'Training time', value: (Math.round(progressStats.totalDuration / 60) || 0).toLocaleString(), unit: 'h', context: 'total logged' },
+    { label: 'Calories', value: nutritionStats.todayCalories.toLocaleString(), unit: 'kcal', context: 'eaten today' },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900">
-      <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
-
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-white">
-              GymMind<span className="text-primary-500">.ai</span>
-            </h1>
-            <div className="flex items-center gap-4">
-              <Link 
-                href="/profile"
-                className="flex items-center gap-2 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition"
-              >
-                <User className="h-4 w-4" />
-                <span className="hidden sm:inline">{session?.user?.name}</span>
-              </Link>
-              <button
-                onClick={() => signOut({ callbackUrl: '/login' })}
-                className="flex items-center gap-2 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
-            </div>
-          </div>
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+      {/* Page header */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-meta mb-2">{todayLabel}</p>
+          <h1 className="page-title">Overview</h1>
+          {motivationQuote && (
+            <p className="mt-2 max-w-xl text-sm text-gray-400">{motivationQuote}</p>
+          )}
         </div>
-      </header>
-
-      {/* Motivation Quote Bar */}
-      <div className="bg-gray-800/50 border-b border-gray-800 relative z-20">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="text-center">
-            <p className="text-gray-300 text-lg font-medium italic">
-              "{motivationQuote}"
-            </p>
-          </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setChatOpen(true)} className="btn-secondary">
+            <MessageSquare className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+            Ask coach
+          </button>
+          <Link href="/workout-session" className="btn-primary">
+            <Dumbbell className="h-4 w-4" strokeWidth={1.5} />
+            Start workout
+          </Link>
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 py-8 relative z-10">
-        {/* Welcome Section */}
-        <div className="mb-8">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-2">
-            Welcome back, {session?.user?.name?.split(' ')[0] || 'there'}!
-          </h2>
-          <p className="text-gray-400 text-lg">Ready to crush your fitness goals today?</p>
+      {/* Profile completion */}
+      {profileStatus && !profileStatus.isComplete && (
+        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-gray-800 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400/80" aria-hidden="true" />
+              <h2 className="text-sm font-medium text-gray-100">Complete your profile</h2>
+              <span className="text-meta">{profileStatus.completionPercentage}%</span>
+            </div>
+            <p className="mb-3 text-sm text-gray-300">{getProfileCompletionMessage(profileStatus)}</p>
+            <div className="h-1 w-full max-w-md overflow-hidden rounded-full bg-gray-700">
+              <div
+                className="h-1 rounded-full bg-amber-400/80"
+                style={{ width: `${profileStatus.completionPercentage}%` }}
+              />
+            </div>
+          </div>
+          <Link href="/profile" className="btn-secondary h-9 whitespace-nowrap px-4">
+            Complete profile
+          </Link>
         </div>
+      )}
 
-        {/* Profile Completion Banner */}
-        {profileStatus && !profileStatus.isComplete && (
-          <div className="mb-6 bg-gradient-to-r from-amber-600/20 to-orange-600/20 border border-amber-500/30 rounded-xl p-4 backdrop-blur-sm">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 flex-1">
-                <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-                  <User className="h-5 w-5 text-amber-400" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-white font-semibold">Complete Your Profile</h3>
-                    <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">
-                      {profileStatus.completionPercentage}%
-                    </span>
-                  </div>
-                  <p className="text-gray-300 text-sm mb-2">{getProfileCompletionMessage(profileStatus)}</p>
-                  {/* Progress bar */}
-                  <div className="w-full bg-gray-700/50 rounded-full h-2">
-                    <div 
-                      className="bg-gradient-to-r from-amber-500 to-amber-600 h-2 rounded-full transition-all duration-500" 
-                      style={{ width: `${profileStatus.completionPercentage}%` }}
-                    ></div>
-                  </div>
-                </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left: figures and activity */}
+        <div className="space-y-6 lg:col-span-2">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] md:grid-cols-4">
+            {stats.map((stat) => (
+              <div key={stat.label} className="bg-gray-800 p-5">
+                <p className="text-sm text-gray-400">{stat.label}</p>
+                <p className="mt-3 font-mono text-[32px] font-medium leading-none tabular-nums">
+                  <span className={stat.accent ? 'text-primary-500' : 'text-gray-100'}>{stat.value}</span>
+                  {stat.unit && <span className="ml-1 text-sm text-gray-400">{stat.unit}</span>}
+                </p>
+                <p className="mt-2 text-xs text-gray-500">{stat.context}</p>
               </div>
-              <Link 
-                href="/profile"
-                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
-              >
-                Complete Profile
-              </Link>
-            </div>
+            ))}
           </div>
-        )}
 
-        {/* Quick Actions Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-          {quickActions.map((action) => (
-            <Link
-              key={action.href}
-              href={action.href}
-              className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 hover:scale-105 hover:shadow-lg ${
-                action.primary 
-                  ? 'bg-gradient-to-br from-primary-600 to-primary-700 hover:shadow-primary-500/25' 
-                  : 'bg-gray-800/60 backdrop-blur-sm border border-gray-700 hover:border-gray-600 hover:bg-gray-800/80'
-              }`}
-            >
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${
-                action.primary ? 'bg-white/20' : 'bg-gray-700/50'
-              }`}>
-                <action.icon className="h-5 w-5 text-white" />
+          {/* Recent activity */}
+          <section className="card-base">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-medium text-gray-100">Recent activity</h2>
+              {progressStats.recentWorkouts.length > 0 && (
+                <Link href="/progress" className="btn-ghost -mr-3 h-8">
+                  View all
+                  <ChevronRight className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+                </Link>
+              )}
+            </div>
+            {progressStats.recentWorkouts.length > 0 ? (
+              <ul className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+                {progressStats.recentWorkouts.map((workout, index) => (
+                  <li key={index} className="flex h-14 items-center justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Dumbbell className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                      <p className="truncate text-sm text-gray-100">{workout.workoutName}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-6">
+                      <span className="text-meta">{workout.date}</span>
+                      <span className="flex items-center gap-1 text-xs text-[#4cc38a]">
+                        <Check className="h-4 w-4" strokeWidth={1.5} />
+                        Completed
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-col items-start gap-4 border-t border-white/[0.08] pt-6">
+                <div>
+                  <p className="text-sm text-gray-100">No workouts logged yet</p>
+                  <p className="mt-1 text-sm text-gray-400">Finished sessions show up here with their date</p>
+                </div>
+                <Link href="/workout-session" className="btn-secondary h-9 px-4">
+                  Start your first workout
+                </Link>
               </div>
-              <h3 className="font-semibold text-white mb-1">{action.title}</h3>
-              <p className={`text-xs ${action.primary ? 'text-white/70' : 'text-gray-400'}`}>
-                {action.description}
-              </p>
-            </Link>
-          ))}
+            )}
+          </section>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Dumbbell className="h-5 w-5 text-primary-500" />
-              <span className="text-sm text-gray-400">Workouts</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{progressStats.workoutsThisWeek}</p>
-            <p className="text-xs text-gray-500">this week</p>
-          </div>
-
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Flame className="h-5 w-5 text-orange-500" />
-              <span className="text-sm text-gray-400">Streak</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{progressStats.currentStreak}</p>
-            <p className="text-xs text-gray-500">days in a row</p>
-          </div>
-
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="h-5 w-5 text-blue-500" />
-              <span className="text-sm text-gray-400">Time</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{Math.round(progressStats.totalDuration / 60) || 0}h</p>
-            <p className="text-xs text-gray-500">total training</p>
-          </div>
-
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="h-5 w-5 text-green-500" />
-              <span className="text-sm text-gray-400">Calories</span>
-            </div>
-            <p className="text-3xl font-bold text-white">{nutritionStats.todayCalories}</p>
-            <p className="text-xs text-gray-500">consumed today</p>
-          </div>
-        </div>
-
-        {/* Recent Activity */}
-        <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-6 border border-gray-700">
-          <h3 className="text-xl font-bold text-white mb-4">Recent Activity</h3>
-          {progressStats.recentWorkouts.length > 0 ? (
-            <div className="space-y-3">
-              {progressStats.recentWorkouts.map((workout, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-4 bg-gray-900/50 rounded-lg border border-gray-700"
+        {/* Right: shortcuts */}
+        <section className="rounded-2xl border border-white/[0.08] bg-gray-800 p-3 lg:self-start">
+          <h2 className="px-3 pb-2 pt-2 text-base font-medium text-gray-100">Shortcuts</h2>
+          <ul className="space-y-0.5">
+            {quickActions.map((action) => (
+              <li key={action.href}>
+                <Link
+                  href={action.href}
+                  className="group flex items-center gap-3 rounded-[10px] px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-gray-700"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-primary-500/20 rounded-full flex items-center justify-center">
-                      <Dumbbell className="h-5 w-5 text-primary-500" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-white">{workout.workoutName}</p>
-                      <p className="text-sm text-gray-400">{workout.date}</p>
-                    </div>
-                  </div>
-                  <span className="text-green-500 text-sm font-medium">Completed ✓</span>
-                </div>
-              ))}
-              <Link
-                href="/progress"
-                className="block text-center text-primary-500 hover:text-primary-400 font-medium mt-4 transition"
-              >
-                View All Activity →
-              </Link>
-            </div>
-          ) : (
-            <div className="text-center py-12">
-              <Dumbbell className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400 mb-4">No workouts yet</p>
-              <Link
-                href="/workout-session"
-                className="inline-block px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-              >
-                Start Your First Workout
-              </Link>
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* AI Coach Floating Button */}
-      <button
-        onClick={() => setChatOpen(true)}
-        className="fixed bottom-6 right-6 z-50 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-500/25 p-4 flex items-center justify-center transition hover:scale-110"
-        title="AI Coach"
-      >
-        <Bot className="w-6 h-6" />
-      </button>
+                  <action.icon className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-gray-100">{action.title}</span>
+                    <span className="block truncate text-xs text-gray-400">{action.description}</span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-gray-500 transition-colors duration-150 ease-out group-hover:text-gray-300"
+                    strokeWidth={1.5}
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       {chatOpen && <ChatModal onClose={() => setChatOpen(false)} />}
-    </div>
+    </main>
   );
 }

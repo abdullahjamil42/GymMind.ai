@@ -2,9 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import Link from 'next/link';
 import { 
-  ArrowLeft, 
   Plus, 
   Loader2, 
   Utensils, 
@@ -13,8 +11,6 @@ import {
   Moon, 
   Cookie,
   Trash2,
-  Target,
-  TrendingUp
 } from 'lucide-react';
 
 interface FoodItem {
@@ -157,7 +153,7 @@ export default function NutritionPage() {
   };
 
   const deleteMeal = async (mealId: string) => {
-    if (!confirm('Are you sure you want to delete this meal?')) return;
+    if (!confirm('Delete this meal?')) return;
 
     try {
       const response = await fetch(`/api/nutrition?id=${mealId}`, { method: 'DELETE' });
@@ -194,250 +190,250 @@ export default function NutritionPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary-500 mx-auto mb-4" />
-          <p className="text-gray-400">Loading nutrition data...</p>
+      <main className="mx-auto flex min-h-[60vh] max-w-[1440px] items-center justify-center px-6 py-8 lg:px-8">
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading meals
         </div>
-      </div>
+      </main>
     );
   }
 
+  const caloriesLeft = calorieGoal - dailyTotals.calories;
+  const macroRows = [
+    { label: 'Protein', current: dailyTotals.macros.protein, goal: proteinGoal },
+    { label: 'Carbs', current: dailyTotals.macros.carbs, goal: carbGoal },
+    { label: 'Fat', current: dailyTotals.macros.fat, goal: fatGoal },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-900">
-      {/* Background */}
-      <img src="/bg.png" alt="Background" className="fixed inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none z-0" />
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
+      {/* Page header */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Nutrition</h1>
+          <p className="mt-1 text-sm text-gray-300">
+            Describe a meal in plain words and the coach estimates its calories and macros
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="input-base h-9 w-auto font-mono tabular-nums [color-scheme:dark]"
+            aria-label="Date"
+          />
+          {!showAddMeal && (
+            <button onClick={() => setShowAddMeal(true)} className="btn-primary h-9 px-4">
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+              Log meal
+            </button>
+          )}
+        </div>
+      </div>
 
-      {/* Header */}
-      <header className="bg-black/80 backdrop-blur-md border-b border-gray-800 sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link href="/dashboard" className="text-gray-400 hover:text-white transition">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-              <div>
-                <h1 className="text-xl font-bold text-white">Nutrition Tracker</h1>
-                <p className="text-sm text-gray-400">AI-powered calorie and macro tracking</p>
-              </div>
-            </div>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1 text-white text-sm"
+      {/* Daily summary */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Calories: the key figure */}
+        <section className="card-base">
+          <p className="text-sm text-gray-300">Calories</p>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="font-mono text-[32px] font-medium leading-none tabular-nums text-primary-500">
+              {Math.round(dailyTotals.calories).toLocaleString()}
+            </span>
+            <span className="font-mono text-sm tabular-nums text-gray-400">
+              / {calorieGoal.toLocaleString()} kcal
+            </span>
+          </div>
+          <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-gray-700">
+            <div
+              className="h-full rounded-full bg-primary-500 transition-[width] duration-300 ease-out"
+              style={{ width: `${getProgressPercentage(dailyTotals.calories, calorieGoal)}%` }}
             />
           </div>
-        </div>
-      </header>
+          <p className="text-meta mt-3">
+            {caloriesLeft >= 0
+              ? `${Math.round(caloriesLeft).toLocaleString()} kcal left of daily goal`
+              : `${Math.round(-caloriesLeft).toLocaleString()} kcal over daily goal`}
+          </p>
+        </section>
 
-      <main className="max-w-4xl mx-auto px-4 py-6 relative z-10">
-        {/* Daily Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          {/* Calories */}
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <Target className="h-4 w-4 text-primary-500" />
-              <h3 className="text-sm font-medium text-gray-300">Calories</h3>
-            </div>
-            <div className="text-2xl font-bold text-white mb-1">{dailyTotals.calories}</div>
-            <div className="text-xs text-gray-500">of {calorieGoal} goal</div>
-            <div className="mt-2 bg-gray-700 rounded-full h-2">
-              <div 
-                className="bg-primary-500 h-2 rounded-full transition-all duration-300"
-                style={{ width: `${getProgressPercentage(dailyTotals.calories, calorieGoal)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Protein */}
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="h-4 w-4 text-blue-500" />
-              <h3 className="text-sm font-medium text-gray-300">Protein</h3>
-            </div>
-            <div className="text-lg font-bold text-white mb-1">{formatMacroProgress(dailyTotals.macros.protein, proteinGoal)}</div>
-            <div className="mt-2 bg-gray-700 rounded-full h-2">
-              <div 
-                className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                style={{ width: `${getProgressPercentage(dailyTotals.macros.protein, proteinGoal)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Carbs */}
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="h-4 w-4 text-green-500" />
-              <h3 className="text-sm font-medium text-gray-300">Carbs</h3>
-            </div>
-            <div className="text-lg font-bold text-white mb-1">{formatMacroProgress(dailyTotals.macros.carbs, carbGoal)}</div>
-            <div className="mt-2 bg-gray-700 rounded-full h-2">
-              <div 
-                className="bg-green-500 h-2 rounded-full transition-all duration-300"
-                style={{ width: `${getProgressPercentage(dailyTotals.macros.carbs, carbGoal)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Fat */}
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-gray-700">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="h-4 w-4 text-yellow-500" />
-              <h3 className="text-sm font-medium text-gray-300">Fat</h3>
-            </div>
-            <div className="text-lg font-bold text-white mb-1">{formatMacroProgress(dailyTotals.macros.fat, fatGoal)}</div>
-            <div className="mt-2 bg-gray-700 rounded-full h-2">
-              <div 
-                className="bg-yellow-500 h-2 rounded-full transition-all duration-300"
-                style={{ width: `${getProgressPercentage(dailyTotals.macros.fat, fatGoal)}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Add Meal Button */}
-        {!showAddMeal && (
-          <button
-            onClick={() => setShowAddMeal(true)}
-            className="w-full mb-6 bg-primary-600 hover:bg-primary-700 text-white rounded-xl p-4 flex items-center justify-center gap-2 transition"
-          >
-            <Plus className="h-5 w-5" />
-            Log a Meal
-          </button>
-        )}
-
-        {/* Add Meal Form */}
-        {showAddMeal && (
-          <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-6 border border-gray-700 mb-6">
-            <h3 className="text-lg font-bold text-white mb-4">Log New Meal</h3>
-            
-            <div className="grid grid-cols-4 gap-2 mb-4">
-              {(Object.keys(MEAL_LABELS) as Array<keyof typeof MEAL_LABELS>).map((type) => {
-                const Icon = MEAL_ICONS[type];
-                return (
-                  <button
-                    key={type}
-                    onClick={() => setMealType(type)}
-                    className={`p-3 rounded-lg flex flex-col items-center gap-1 transition ${
-                      mealType === type
-                        ? 'bg-primary-600 text-white'
-                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    <span className="text-xs font-medium">{MEAL_LABELS[type]}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <textarea
-              value={mealDescription}
-              onChange={(e) => setMealDescription(e.target.value)}
-              placeholder="Describe what you ate... (e.g., 'grilled chicken breast with brown rice and steamed broccoli')"
-              rows={3}
-              className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none mb-4"
-            />
-
-            {error && (
-              <div className="bg-red-900/50 border border-red-700 text-red-200 px-4 py-2 rounded-lg text-sm mb-4">
-                {error}
+        {/* Macros */}
+        <section className="card-base lg:col-span-2">
+          <p className="text-sm text-gray-300">Macros</p>
+          <div className="mt-4 space-y-4">
+            {macroRows.map((m) => (
+              <div key={m.label} className="grid grid-cols-[64px_1fr_auto] items-center gap-4">
+                <span className="text-sm text-gray-100">{m.label}</span>
+                <div className="h-1.5 overflow-hidden rounded-full bg-gray-700">
+                  <div
+                    className="h-full rounded-full bg-gray-300 transition-[width] duration-300 ease-out"
+                    style={{ width: `${getProgressPercentage(m.current, m.goal)}%` }}
+                  />
+                </div>
+                <span className="w-28 text-right font-mono text-sm tabular-nums text-gray-300">
+                  {formatMacroProgress(m.current, m.goal)}
+                </span>
               </div>
-            )}
-
-            <div className="flex gap-3">
-              <button
-                onClick={addMeal}
-                disabled={!mealDescription.trim() || submitting}
-                className="flex-1 bg-primary-600 hover:bg-primary-700 text-white rounded-lg px-4 py-2 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  <>
-                    <Utensils className="h-4 w-4" />
-                    Log Meal
-                  </>
-                )}
-              </button>
-              <button
-                onClick={() => {
-                  setShowAddMeal(false);
-                  setMealDescription('');
-                  setError('');
-                }}
-                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg transition"
-              >
-                Cancel
-              </button>
-            </div>
+            ))}
           </div>
-        )}
+        </section>
+      </div>
 
-        {/* Meals List */}
-        <div className="space-y-4">
-          {meals.length === 0 ? (
-            <div className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-8 border border-gray-700 text-center">
-              <Utensils className="h-12 w-12 text-gray-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-300 mb-2">No meals logged today</h3>
-              <p className="text-gray-500">Start tracking your nutrition by logging your first meal!</p>
+      {/* Add meal form */}
+      {showAddMeal && (
+        <section className="card-base mb-6">
+          <h2 className="mb-4 text-base font-medium text-gray-100">Log a meal</h2>
+
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(Object.keys(MEAL_LABELS) as Array<keyof typeof MEAL_LABELS>).map((type) => {
+              const Icon = MEAL_ICONS[type];
+              const active = mealType === type;
+              return (
+                <button
+                  key={type}
+                  onClick={() => setMealType(type)}
+                  aria-pressed={active}
+                  className={`flex h-10 items-center justify-center gap-2 rounded-[10px] border text-sm transition-colors duration-150 ease-out ${
+                    active
+                      ? 'border-primary-500/60 bg-gray-700 text-gray-100'
+                      : 'border-white/[0.08] bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-gray-100'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 ${active ? 'text-primary-500' : 'text-gray-400'}`}
+                    strokeWidth={1.5}
+                  />
+                  {MEAL_LABELS[type]}
+                </button>
+              );
+            })}
+          </div>
+
+          <label htmlFor="meal-description" className="label-base">
+            What did you eat
+          </label>
+          <textarea
+            id="meal-description"
+            value={mealDescription}
+            onChange={(e) => setMealDescription(e.target.value)}
+            placeholder="Grilled chicken breast, a cup of brown rice, steamed broccoli"
+            rows={3}
+            className="input-base mb-4 resize-none"
+          />
+
+          {error && (
+            <div className="mb-4 rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-3.5 py-2.5 text-sm text-[#e5484d]">
+              {error}
             </div>
-          ) : (
-            meals.map((meal) => {
+          )}
+
+          <div className="flex gap-3">
+            <button
+              onClick={addMeal}
+              disabled={!mealDescription.trim() || submitting}
+              className="btn-primary"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                  Estimating
+                </>
+              ) : (
+                <>
+                  <Utensils className="h-4 w-4" strokeWidth={1.5} />
+                  Log meal
+                </>
+              )}
+            </button>
+            <button
+              onClick={() => {
+                setShowAddMeal(false);
+                setMealDescription('');
+                setError('');
+              }}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Meals list */}
+      <section>
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-base font-medium text-gray-100">Meals</h2>
+          <span className="text-meta">{meals.length} logged</span>
+        </div>
+
+        {meals.length === 0 ? (
+          <div className="card-base py-12 text-center">
+            <Utensils className="mx-auto mb-3 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
+            <p className="text-sm text-gray-100">No meals logged for this day</p>
+            <p className="mt-1 text-sm text-gray-400">Log a meal to start counting toward your goals</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {meals.map((meal) => {
               const Icon = MEAL_ICONS[meal.mealType];
               return (
-                <div key={meal.id} className="bg-gray-800/60 backdrop-blur-sm rounded-xl p-6 border border-gray-700">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-primary-600/20 flex items-center justify-center">
-                        <Icon className="h-6 w-6 text-primary-500" />
+                <article key={meal.id} className="card-base p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-gray-700">
+                        <Icon className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
                       </div>
-                      <div>
-                        <h3 className="font-medium text-white">{MEAL_LABELS[meal.mealType]}</h3>
-                        <p className="text-sm text-gray-400">{meal.description}</p>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-medium text-gray-100">{MEAL_LABELS[meal.mealType]}</h3>
+                        <p className="mt-0.5 text-sm text-gray-300">{meal.description}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-start gap-2">
                       <div className="text-right">
-                        <div className="text-lg font-bold text-white">{meal.totalCalories} cal</div>
-                        <div className="text-xs text-gray-400">
-                          P: {Math.round(meal.totalMacros?.protein || 0)}g • 
-                          C: {Math.round(meal.totalMacros?.carbs || 0)}g • 
-                          F: {Math.round(meal.totalMacros?.fat || 0)}g
+                        <div className="font-mono text-base font-medium tabular-nums text-gray-100">
+                          {meal.totalCalories} kcal
+                        </div>
+                        <div className="text-meta mt-1">
+                          P {Math.round(meal.totalMacros?.protein || 0)}g · C{' '}
+                          {Math.round(meal.totalMacros?.carbs || 0)}g · F{' '}
+                          {Math.round(meal.totalMacros?.fat || 0)}g
                         </div>
                       </div>
                       <button
                         onClick={() => deleteMeal(meal.id)}
-                        className="p-2 text-gray-400 hover:text-red-400 transition"
+                        className="btn-ghost h-8 w-8 px-0 text-gray-400 hover:text-[#e5484d]"
+                        aria-label="Delete meal"
+                        title="Delete meal"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
 
-                  {/* Food Items */}
+                  {/* Food items */}
                   {meal.foods && meal.foods.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                    <ul className="mt-4 divide-y divide-white/[0.08] border-t border-white/[0.08] pl-11">
                       {meal.foods.map((food, idx) => (
-                        <div key={idx} className="bg-gray-700/50 rounded-lg p-3 text-sm">
-                          <div className="font-medium text-gray-200 capitalize">{food.name}</div>
-                          <div className="text-xs text-gray-400 mt-1">
-                            {food.quantity} • {food.calories} cal
-                          </div>
-                        </div>
+                        <li key={idx} className="flex items-center justify-between gap-4 py-2 text-sm">
+                          <span className="min-w-0 truncate text-gray-200">
+                            <span className="capitalize">{food.name}</span>
+                            <span className="ml-2 text-gray-400">{food.quantity}</span>
+                          </span>
+                          <span className="shrink-0 font-mono tabular-nums text-gray-300">
+                            {food.calories} kcal
+                          </span>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   )}
-                </div>
+                </article>
               );
-            })
-          )}
-        </div>
-      </main>
-    </div>
+            })}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
