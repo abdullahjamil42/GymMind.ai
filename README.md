@@ -1,178 +1,84 @@
-# GymMind.ai - AI Gym Coach 🏋️‍♂️🤖
+# GymMind.ai
 
-> AI-Powered Gym Coaching Web Application
+An AI fitness app: a weekly training plan, meal logging from a plain sentence, a coach chatbot, and form checks from your own videos. The form check runs pose detection in the browser, so the video never leaves the device.
 
-[![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38bdf8)](https://tailwindcss.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-8.0-green)](https://www.mongodb.com/)
-[![Google Gemini](https://img.shields.io/badge/Gemini-AI-4285F4)](https://ai.google.dev/)
+Live: https://gymmindai.vercel.app
 
-## 📋 Overview
+## What it does
 
-GymMind.ai is an intelligent, AI-powered gym coaching web application that provides personalized workout plans, real-time exercise form analysis, nutrition tracking, and adaptive training recommendations. Built as a complete MVP demonstrating modern full-stack development with AI integration.
+| Feature | How it works |
+|---|---|
+| Weekly plan | Built from goal, experience, body stats and the days left in the week (today to Sunday). You choose how many days you will train. Rebuilds are offered when the week rolls over or the profile changes. |
+| Form check | MediaPipe Pose Landmarker in the browser finds the key frame of a clip (for example the bottom of a squat). The joint angles are scored against per-exercise ranges. 13 exercises, searchable picker, sample clips for 6 of them. |
+| Nutrition | Describe a meal in plain words. The model returns foods with calories and macros. A keyword table is the fallback if the model fails. |
+| Coach chat | Short, on-topic answers using the user's profile. Anything off topic gets one fixed reply. Capped per user per day. |
+| Progress and routine analyzer | Weight and streak tracking; a split and muscle-balance review. |
 
-### ✨ Key Features
+## How the form check works
 
-| Feature | Description |
-|---------|-------------|
-| 🏃 **Personalized Workout Plans** | AI-generated routines based on your goals, experience, and schedule |
-| 📹 **Exercise Form Analysis** | MediaPipe-powered pose detection with real-time form feedback |
-| 🥗 **Smart Nutrition Tracking** | Natural language meal logging with AI food parsing |
-| 💬 **24/7 AI Coach** | Conversational fitness assistant powered by Gemini |
-| 📊 **Progress Tracking** | Visual analytics with streaks, achievements, and weight tracking |
-| 🔄 **Routine Analyzer** | AI-powered workout split optimization with muscle group balance |
-| 🎯 **Interactive Workouts** | Guided workout sessions with set/rep logging |
+1. The video is decoded in the browser. Only the joint coordinates of one frame are sent to the server.
+2. The client picks the frame in two passes (coarse, then fine around the two best candidates), about 30 pose reads for any clip length.
+3. Landmarks are oriented so the camera-facing side is always read, and x is scaled by the video's aspect ratio so angles are true.
+4. The server scores each metric against the exercise's range (full marks inside it, falling to zero 30 degrees outside; critical metrics weigh double).
+5. The language model only writes the summary and tips from the measured angles. It does not decide the score.
 
-## 🏗️ Project Structure
+The exercise registry is a single file: [src/lib/pose/exercises.ts](src/lib/pose/exercises.ts). Adding an exercise means adding one entry with its joints, ranges, cues and filming advice.
 
-```
-gymmind-ai/
-├── src/
-│   ├── app/                    # Next.js App Router
-│   │   ├── (auth)/             # Authentication pages
-│   │   ├── (protected)/        # Authenticated routes
-│   │   │   ├── dashboard/      # Main dashboard
-│   │   │   ├── workout-plan/   # View workout plans
-│   │   │   ├── workout-session/# Interactive workout
-│   │   │   ├── nutrition/      # Nutrition tracking
-│   │   │   ├── form-check/     # Form analysis
-│   │   │   ├── progress/       # Progress tracking
-│   │   │   └── routine-analyzer/ # Routine optimization
-│   │   └── api/                # API routes
-│   ├── components/             # React components
-│   │   └── ui/                 # Reusable UI components
-│   ├── lib/                    # Utilities and configs
-│   │   ├── mongodb.ts          # Database connection
-│   │   ├── gemini.ts           # AI integration
-│   │   └── utils.ts            # Helper functions
-│   ├── models/                 # Mongoose schemas
-│   └── styles/                 # Global styles
-├── public/                     # Static assets
-└── docs/                       # Documentation
-```
+Limits, stated in the app too: filmed from the side only, the far limb is unreliable, ranges are general guidelines, and it is not medical advice. Real-footage accuracy has been inspected for squat, deadlift, push-up and sit-up; the other exercises are beta.
 
-## 🚀 Quick Start
+## Stack
 
-### Prerequisites
+Next.js 14 (App Router), TypeScript, Tailwind CSS, NextAuth (credentials and Google), MongoDB with Mongoose, MediaPipe Tasks Vision, Recharts. Deployed on Vercel.
 
-- Node.js >= 18.17.0
-- npm or yarn
-- MongoDB (local or Atlas)
-- Google AI API key (for Gemini)
+LLM providers behind one client ([src/lib/ai/llm-client.ts](src/lib/ai/llm-client.ts)): Groq, Gemini, OpenAI, or any OpenAI-compatible server (Ollama, LM Studio).
 
-### Installation
+## Run it locally
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/GymMind.ai.git
+git clone https://github.com/abdullahjamil42/GymMind.ai.git
 cd GymMind.ai
-
-# Install dependencies
 npm install
+cp .env.example .env.local   # fill in the values below
+npm run dev                  # http://localhost:3000
 ```
 
-### Environment Setup
+Needs Node 18.17 or newer and a MongoDB database (Atlas free tier is fine).
 
-Create `.env.local` in the project root:
+Minimum environment:
 
-```env
-# Database
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/gymmind
-
-# Authentication
-NEXTAUTH_SECRET=your-super-secret-key-here
+```
+MONGODB_URI=
+NEXTAUTH_SECRET=
 NEXTAUTH_URL=http://localhost:3000
-
-# Google Gemini AI
-GOOGLE_GENERATIVE_AI_API_KEY=your-gemini-api-key
+LLM_PROVIDER=groq
+GROQ_API_KEY=
 ```
 
-### Development
+Other options are documented in [.env.example](.env.example): `GEMINI_API_KEY`, `LOCAL_LLM_*`, Google sign-in, `CHAT_DAILY_LIMIT` (default 30 messages per user per day).
 
-```bash
-npm run dev
+Scripts: `npm run dev`, `npm run build`, `npm start`, `npm run lint`, `npm run type-check`.
+
+## Project layout
+
+```
+src/
+  app/
+    (auth)/            login and signup
+    (protected)/       dashboard, plan, workout session, nutrition, form check, progress, chat, profile
+    api/               route handlers (chat, nutrition, form-analysis, workout-plan, user, progress)
+  components/          app shell, form-check picker, landing sections
+  lib/
+    ai/                LLM client, prompts, plan generator
+    pose/              exercise registry, MediaPipe detector
+    client/            short-lived GET cache for page switches
+public/
+  mediapipe/           pose model and WASM, served locally
+  samples/             sample clips (Mixkit free license, credited in the app)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the app.
+## Known gaps
 
-### Production Build
-
-```bash
-npm run build
-npm start
-```
-
-## 🔌 API Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/*` | * | NextAuth.js authentication |
-| `/api/user/profile` | GET/PUT | User profile management |
-| `/api/workout-plan` | GET/POST | Workout plan CRUD |
-| `/api/workout-plan/generate` | POST | AI workout generation |
-| `/api/nutrition` | GET/POST/DELETE | Nutrition tracking |
-| `/api/nutrition/parse` | POST | AI food parsing |
-| `/api/chat` | POST | AI coach chat |
-| `/api/form-analysis` | POST | Form analysis |
-| `/api/routine-analyzer` | POST | Routine optimization |
-| `/api/progress` | GET/POST | Progress tracking |
-
-## 🛠️ Tech Stack
-
-### Frontend
-- **Next.js 14** - React framework with App Router
-- **TypeScript** - Type-safe development
-- **Tailwind CSS** - Utility-first styling
-- **Lucide React** - Icon library
-- **MediaPipe** - Pose detection
-
-### Backend
-- **Next.js API Routes** - Serverless functions
-- **MongoDB** - NoSQL database
-- **Mongoose** - ODM
-- **NextAuth.js** - Authentication
-
-### AI/ML
-- **Google Gemini** - LLM for chat, workout generation, nutrition parsing
-- **MediaPipe Pose** - Computer vision for form analysis
-
-## 🚢 Deployment (Vercel)
-
-1. Push your code to GitHub
-2. Import project to [Vercel](https://vercel.com)
-3. Add environment variables in Vercel dashboard:
-   - `MONGODB_URI`
-   - `NEXTAUTH_SECRET`
-   - `NEXTAUTH_URL` (set to your Vercel domain)
-   - `GOOGLE_GENERATIVE_AI_API_KEY`
-4. Deploy!
-
-## 📸 Screenshots
-
-### Dashboard
-The central hub showing workout stats, nutrition tracking, and quick actions.
-
-### AI Coach
-Chat with your personal AI fitness coach for advice and motivation.
-
-### Form Check
-Upload exercise videos for AI-powered form analysis and corrections.
-
-### Nutrition Tracker
-Log meals with natural language and track macros throughout the day.
-
-## 🔒 Security
-
-- Password hashing with bcrypt
-- JWT session tokens with NextAuth.js
-- Protected API routes with session validation
-- Environment variables for sensitive data
-
-## 📄 License
-
-Private - All rights reserved
-
----
-
-Built with ❤️ for fitness enthusiasts
+- No automated tests yet.
+- Form-check ranges for most non-squat exercises are not validated against real footage.
+- The lunge reads only the near-side leg.
+- No billing or rate limiting beyond the daily chat cap.
