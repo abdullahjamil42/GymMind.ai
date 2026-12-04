@@ -5,6 +5,7 @@
  * Model and WASM are served from /public/mediapipe.
  */
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
+import { getExercise, measure, requiredJoints, JOINT_INDEX } from './exercises';
 
 export interface Landmark {
   x: number;
@@ -109,12 +110,6 @@ export function orientForServer(lm: Landmark[]): Landmark[] {
   return out;
 }
 
-const REQUIRED: Record<string, number[]> = {
-  squat: [LM.LEFT_SHOULDER, LM.LEFT_HIP, LM.LEFT_KNEE, LM.LEFT_ANKLE],
-  pushup: [LM.LEFT_SHOULDER, LM.LEFT_ELBOW, LM.LEFT_WRIST, LM.LEFT_HIP, LM.LEFT_ANKLE],
-  plank: [LM.LEFT_SHOULDER, LM.LEFT_HIP, LM.LEFT_ANKLE],
-};
-
 export interface Quality {
   /** Stops the check: the joints we need were not seen */
   blocking: string | null;
@@ -125,7 +120,8 @@ export interface Quality {
 export function assessQuality(lm: Landmark[], exercise: string): Quality {
   const warnings: string[] = [];
   const oriented = orientForServer(lm);
-  const needed = REQUIRED[exercise] ?? REQUIRED.squat;
+  const ex = getExercise(exercise);
+  const needed = ex ? requiredJoints(ex).map((j) => JOINT_INDEX[j]) : [];
   const weak = needed.filter((i) => (oriented[i]?.visibility ?? 0) < 0.5);
   if (weak.length > 0) {
     return {
@@ -156,32 +152,40 @@ export function assessQuality(lm: Landmark[], exercise: string): Quality {
   return { blocking: null, warnings };
 }
 
+/** Scale x by the frame's aspect ratio so angles are measured on true geometry. */
+export function toTrueScale(lm: Landmark[], aspect: number): Landmark[] {
+  return lm.map((p) => ({ ...p, x: p.x * aspect }));
+}
+
 /**
- * Scan the clip and return the time of the bottom of the deepest rep:
- * lowest hips for a squat, lowest shoulders for a push-up, the middle of the clip for a plank.
+ * Scan the clip and return the time of the frame to check: the extreme of the exercise's key
+ * measure (for example the smallest knee angle for a squat), or the middle of the clip for holds.
+ * The scan reads at most ~90 frames so long clips stay quick.
  */
-export async function findBottom(
+export async function findKeyFrame(
   video: HTMLVideoElement,
-  exercise: string,
+  exerciseId: string,
   onProgress: (fraction: number) => void,
   shouldStop: () => boolean
 ): Promise<number | null> {
+  const ex = getExercise(exerciseId);
+  if (!ex) return null;
   const duration = Math.min(video.duration, 30);
   if (!isFinite(duration) || duration <= 0) return null;
-  if (exercise === 'plank') return duration / 2;
+  if (ex.hold || !ex.pick) return duration / 2;
 
-  const step = 1 / 6;
-  let best: { t: number; y: number } | null = null;
+  const metric = ex.metrics.find((m) => m.id === ex.pick!.metric);
+  if (!metric) return null;
+  const aspect = (video.videoWidth || 1) / (video.videoHeight || 1);
+  const step = Math.max(1 / 6, duration / 90);
+  let best: { t: number; v: number } | null = null;
   for (let t = 0; t <= duration; t += step) {
     if (shouldStop()) return null;
     await seekTo(video, t);
     const lm = await detectFrame(video);
     if (lm) {
-      const side = visibleSide(lm);
-      const idx = side === 'left' ? SIDE_JOINTS.left : SIDE_JOINTS.right;
-      const joint = exercise === 'squat' ? idx[3] : idx[0]; // hip or shoulder
-      const lmJoint = lm[joint];
-      if (lmJoint && lmJoint.visibility > 0.5 && (!best || lmJoint.y > best.y)) best = { t, y: lmJoint.y };
+      const v = measure(metric, toTrueScale(orientForServer(lm), aspect));
+      if (v !== null && (!best || (ex.pick.dir === 'min' ? v < best.v : v > best.v))) best = { t, v };
     }
     onProgress(Math.min(1, t / duration));
   }

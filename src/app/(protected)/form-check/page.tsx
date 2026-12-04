@@ -16,10 +16,13 @@ import {
   ScanLine,
   Info
 } from 'lucide-react';
+import ExercisePicker from '@/components/form-check/ExercisePicker';
+import { getExercise, EXERCISES } from '@/lib/pose/exercises';
 import {
   assessQuality,
   detectFrame,
-  findBottom,
+  findKeyFrame,
+  toTrueScale,
   loadLandmarker,
   orientForServer,
   seekTo,
@@ -49,12 +52,6 @@ interface AnalysisResult {
   feedback: string;
   tips: string[];
 }
-
-const SUPPORTED_EXERCISES = [
-  { id: 'squat', name: 'Squat', description: 'Lower body' },
-  { id: 'pushup', name: 'Push-up', description: 'Upper body pressing' },
-  { id: 'plank', name: 'Plank', description: 'Core stability' },
-];
 
 export default function FormCheckPage() {
   const { data: session, status } = useSession();
@@ -104,14 +101,23 @@ export default function FormCheckPage() {
     setWarnings([]);
   };
 
-  // Load the bundled side-on squat clip so people can try the feature without filming
+  // Load the bundled demo clip for this exercise so people can try it without filming
   const trySample = () => {
-    setSelectedExercise('squat');
-    setVideoSrc('/samples/squat-side.mp4');
+    if (!exercise.sample) return;
+    setVideoSrc(exercise.sample.src);
     setAnalysisResult(null);
     setError('');
     setKeypoints([]);
     setWarnings([]);
+  };
+
+  // Switching exercise clears the previous result, which belongs to the old lift
+  const changeExercise = (id: string) => {
+    setSelectedExercise(id);
+    setAnalysisResult(null);
+    setKeypoints([]);
+    setWarnings([]);
+    setError('');
   };
 
   // Toggle video playback
@@ -167,12 +173,11 @@ export default function FormCheckPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         exerciseType: selectedExercise,
-        // Landmarks are normalised to the frame, so x is stretched on a wide video.
-        // Scale x by the aspect ratio so angles are measured on true geometry.
-        keypoints: orientForServer(landmarks).map((p) => ({
-          ...p,
-          x: p.x * ((videoRef.current?.videoWidth || 1) / (videoRef.current?.videoHeight || 1)),
-        })),
+        // Scale x by the aspect ratio so angles are measured on true geometry
+        keypoints: toTrueScale(
+          orientForServer(landmarks),
+          (videoRef.current?.videoWidth || 1) / (videoRef.current?.videoHeight || 1)
+        ),
       }),
     });
     const data = await response.json();
@@ -180,22 +185,7 @@ export default function FormCheckPage() {
     setAnalysisResult(data.analysis);
   };
 
-  const analyzeFrame = async () => {
-    if (!videoRef.current || isAnalyzing) return;
-    setIsAnalyzing(true);
-    setError('');
-    try {
-      videoRef.current.pause();
-      setIsPlaying(false);
-      await checkCurrentFrame();
-    } catch (err: any) {
-      setError(err.message || 'Failed to analyze form');
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  // Scan the whole clip, jump to the bottom of the deepest rep and check it
+  // Scan the clip, jump to the key moment of the exercise and check it
   const analyzeSet = async () => {
     const video = videoRef.current;
     if (!video || isAnalyzing) return;
@@ -207,7 +197,7 @@ export default function FormCheckPage() {
       video.pause();
       setIsPlaying(false);
       setScanProgress(0);
-      const t = await findBottom(video, selectedExercise, setScanProgress, () => stopScan.current);
+      const t = await findKeyFrame(video, selectedExercise, setScanProgress, () => stopScan.current);
       if (stopScan.current) return;
       if (t === null) {
         throw new Error('We could not find you in this video. Film from the side with your whole body in frame.');
@@ -309,8 +299,8 @@ export default function FormCheckPage() {
     );
   }
 
-  const selectedName =
-    SUPPORTED_EXERCISES.find((e) => e.id === selectedExercise)?.name ?? selectedExercise;
+  const exercise = getExercise(selectedExercise) ?? EXERCISES[0];
+  const selectedName = exercise.name;
 
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
@@ -323,32 +313,7 @@ export default function FormCheckPage() {
           </p>
         </div>
 
-        {/* Exercise selection */}
-        <div
-          role="radiogroup"
-          aria-label="Exercise"
-          className="inline-flex rounded-[10px] border border-white/[0.08] bg-gray-800 p-1"
-        >
-          {SUPPORTED_EXERCISES.map((exercise) => {
-            const active = selectedExercise === exercise.id;
-            return (
-              <button
-                key={exercise.id}
-                role="radio"
-                aria-checked={active}
-                title={exercise.description}
-                onClick={() => setSelectedExercise(exercise.id)}
-                className={`h-9 rounded-md px-4 text-sm transition-colors duration-150 ease-out ${
-                  active
-                    ? 'bg-gray-700 text-gray-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                    : 'text-gray-400 hover:text-gray-100'
-                }`}
-              >
-                {exercise.name}
-              </button>
-            );
-          })}
-        </div>
+        <ExercisePicker value={selectedExercise} onChange={changeExercise} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -372,25 +337,29 @@ export default function FormCheckPage() {
                 <Upload className="mb-4 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
                 <h3 className="mb-1 text-[15px] font-medium text-gray-100">Upload a video of your set</h3>
                 <p className="mb-6 max-w-sm text-sm text-gray-400">
-                  Film from the side, whole body in frame. You will pick the {selectedName.toLowerCase()} frame to check after upload
+                  Film from the side, whole body in frame. We check {exercise.moment} automatically
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <button type="button" className="btn-secondary h-9 px-4">
                     Choose file
                   </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      trySample();
-                    }}
-                    className="btn-accent h-9 px-4"
-                  >
-                    Try a sample squat
-                  </button>
+                  {exercise.sample && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        trySample();
+                      }}
+                      className="btn-accent h-9 px-4"
+                    >
+                      Try a sample {exercise.name.toLowerCase()}
+                    </button>
+                  )}
                 </div>
                 <p className="mt-4 text-xs text-gray-500">
-                  No clip handy? The sample is a side-on bodyweight squat, so you can see how it reads
+                  {exercise.sample
+                    ? 'No clip handy? Try the sample to see how the check reads'
+                    : `No sample clip for the ${exercise.name.toLowerCase()} yet. Upload your own to try it`}
                 </p>
               </div>
             ) : (
@@ -406,16 +375,16 @@ export default function FormCheckPage() {
                     />
                     <canvas
                       ref={canvasRef}
-                      className="pointer-events-none absolute inset-0 h-full w-full"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                     />
                   </div>
                 </div>
 
-                {videoSrc === '/samples/squat-side.mp4' && (
+                {exercise.sample && videoSrc === exercise.sample.src && (
                   <p className="text-xs text-gray-500">
                     Sample clip: stock footage from{' '}
-                    <a href="https://mixkit.co/free-stock-video/man-doing-squats-at-home-21273/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-gray-300">
-                      Mixkit
+                    <a href={exercise.sample.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-gray-300">
+                      {exercise.sample.credit}
                     </a>
                     , used under the Mixkit free license.
                   </p>
@@ -453,18 +422,9 @@ export default function FormCheckPage() {
                     ) : (
                       <>
                         <ScanLine className="h-4 w-4" strokeWidth={1.5} />
-                        Find deepest rep and check
+                        {exercise.hold ? 'Check the hold' : `Find ${exercise.moment} and check`}
                       </>
                     )}
-                  </button>
-
-                  <button
-                    onClick={analyzeFrame}
-                    disabled={isAnalyzing || modelState !== 'ready'}
-                    className="btn-secondary"
-                    title="Check the frame you paused on"
-                  >
-                    This frame
                   </button>
 
                   <button
@@ -522,8 +482,21 @@ export default function FormCheckPage() {
               <div className="flex flex-col items-center py-16 text-center">
                 <ScanLine className="mb-4 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
                 <p className="max-w-xs text-sm text-gray-400">
-                  Upload a video and choose Find deepest rep and check
+                  Upload a video, then run the check
                 </p>
+                <div className="mt-8 w-full max-w-sm border-t border-white/[0.08] pt-5 text-left">
+                  <p className="text-meta mb-3">{exercise.name}: what we measure</p>
+                  <ul className="space-y-2">
+                    {exercise.metrics.map((m) => (
+                      <li key={m.id} className="flex items-baseline justify-between gap-4 text-sm">
+                        <span className="text-gray-300">{m.label}</span>
+                        <span className="font-mono text-xs text-gray-500">
+                          {m.min}°–{m.max}°
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             ) : (
               <div className="space-y-8">
@@ -665,7 +638,7 @@ export default function FormCheckPage() {
               <li>Film from the side, at hip height, with the phone still and your whole body in frame.</li>
               <li>Use good light and clothes that show your joints. Baggy clothes hide hips and knees.</li>
               <li>Keep the bar and plates from covering your hips, and keep other people out of the shot.</li>
-              <li>Squat and push-up measure the deepest rep. Plank measures the middle of the clip.</li>
+              <li>{exercise.name}: {exercise.filming} We check {exercise.moment}.</li>
             </ul>
           </div>
           <div>
@@ -690,9 +663,9 @@ export default function FormCheckPage() {
         <h2 className="mb-6 text-[15px] font-medium text-gray-100">How it works</h2>
         <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { title: 'Pick the lift', body: 'Squat, push-up or plank' },
+            { title: 'Pick the lift', body: `Search ${EXERCISES.length} exercises by name or muscle group` },
             { title: 'Upload your set', body: 'A side-on video with your whole body in frame' },
-            { title: 'Find the bottom', body: 'The deepest rep is found and measured in your browser' },
+            { title: 'Find the moment', body: 'The key point of your rep is found and measured in your browser' },
             { title: 'Read the fixes', body: 'Coach feedback and cues for your next set' },
           ].map((step, idx) => (
             <li key={step.title} className="flex gap-3">
