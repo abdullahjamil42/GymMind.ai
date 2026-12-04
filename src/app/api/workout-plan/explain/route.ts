@@ -6,6 +6,9 @@ import { User } from '@/lib/db/schemas';
 import { explainExercise } from '@/lib/ai/workout-generator';
 import { ExperienceLevel } from '@/types';
 
+// Self-hosted models answer slowly; allow the function to wait
+export const maxDuration = 60;
+
 /**
  * POST /api/workout-plan/explain
  * Get AI explanation for a specific exercise

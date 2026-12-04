@@ -1,0 +1,189 @@
+/**
+ * Browser-side pose detection for the form check.
+ * MediaPipe Pose Landmarker runs on the user's device: the video never leaves the browser, only the
+ * joint coordinates of the chosen frame are sent to the server.
+ * Model and WASM are served from /public/mediapipe.
+ */
+import type { PoseLandmarker } from '@mediapipe/tasks-vision';
+
+export interface Landmark {
+  x: number;
+  y: number;
+  z?: number;
+  visibility: number;
+}
+
+let landmarkerPromise: Promise<PoseLandmarker> | null = null;
+
+export function loadLandmarker(): Promise<PoseLandmarker> {
+  if (!landmarkerPromise) {
+    landmarkerPromise = (async () => {
+      const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+      const files = await FilesetResolver.forVisionTasks('/mediapipe');
+      const make = (delegate: 'GPU' | 'CPU') =>
+        PoseLandmarker.createFromOptions(files, {
+          baseOptions: { modelAssetPath: '/mediapipe/pose_landmarker_full.task', delegate },
+          runningMode: 'IMAGE',
+          numPoses: 1,
+          minPoseDetectionConfidence: 0.5,
+          minPosePresenceConfidence: 0.5,
+        });
+      try {
+        return await make('GPU');
+      } catch {
+        return await make('CPU');
+      }
+    })().catch((err) => {
+      landmarkerPromise = null;
+      throw err;
+    });
+  }
+  return landmarkerPromise;
+}
+
+/** Landmarks for whatever frame the video is currently showing, or null if no person was found. */
+export async function detectFrame(video: HTMLVideoElement): Promise<Landmark[] | null> {
+  const landmarker = await loadLandmarker();
+  const result = landmarker.detect(video);
+  const pose = result.landmarks?.[0];
+  if (!pose) return null;
+  return pose.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility ?? 0 }));
+}
+
+export function seekTo(video: HTMLVideoElement, time: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      video.removeEventListener('seeked', done);
+      resolve();
+    };
+    video.addEventListener('seeked', done);
+    video.currentTime = Math.min(Math.max(0, time), Math.max(0, video.duration - 0.01));
+  });
+}
+
+// MediaPipe landmark indices
+export const LM = {
+  LEFT_SHOULDER: 11,
+  RIGHT_SHOULDER: 12,
+  LEFT_ELBOW: 13,
+  RIGHT_ELBOW: 14,
+  LEFT_WRIST: 15,
+  RIGHT_WRIST: 16,
+  LEFT_HIP: 23,
+  RIGHT_HIP: 24,
+  LEFT_KNEE: 25,
+  RIGHT_KNEE: 26,
+  LEFT_ANKLE: 27,
+  RIGHT_ANKLE: 28,
+} as const;
+
+const AVG = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+
+const SIDE_JOINTS = {
+  left: [LM.LEFT_SHOULDER, LM.LEFT_ELBOW, LM.LEFT_WRIST, LM.LEFT_HIP, LM.LEFT_KNEE, LM.LEFT_ANKLE],
+  right: [LM.RIGHT_SHOULDER, LM.RIGHT_ELBOW, LM.RIGHT_WRIST, LM.RIGHT_HIP, LM.RIGHT_KNEE, LM.RIGHT_ANKLE],
+};
+
+/** Which side of the body faces the camera, judged by how confidently each side was seen. */
+export function visibleSide(lm: Landmark[]): 'left' | 'right' {
+  const l = AVG(SIDE_JOINTS.left.map((i) => lm[i]?.visibility ?? 0));
+  const r = AVG(SIDE_JOINTS.right.map((i) => lm[i]?.visibility ?? 0));
+  return l >= r ? 'left' : 'right';
+}
+
+/**
+ * The server reads the left side for several checks. If the right side faces the camera, swap
+ * left and right so the server reads the side that was actually seen.
+ */
+export function orientForServer(lm: Landmark[]): Landmark[] {
+  if (visibleSide(lm) === 'left') return lm;
+  const out = lm.slice();
+  const pairs = [
+    [1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16],
+    [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32],
+  ];
+  for (const [a, b] of pairs) {
+    out[a] = lm[b];
+    out[b] = lm[a];
+  }
+  return out;
+}
+
+const REQUIRED: Record<string, number[]> = {
+  squat: [LM.LEFT_SHOULDER, LM.LEFT_HIP, LM.LEFT_KNEE, LM.LEFT_ANKLE],
+  pushup: [LM.LEFT_SHOULDER, LM.LEFT_ELBOW, LM.LEFT_WRIST, LM.LEFT_HIP, LM.LEFT_ANKLE],
+  plank: [LM.LEFT_SHOULDER, LM.LEFT_HIP, LM.LEFT_ANKLE],
+};
+
+export interface Quality {
+  /** Stops the check: the joints we need were not seen */
+  blocking: string | null;
+  /** Check ran, but the numbers may be off */
+  warnings: string[];
+}
+
+export function assessQuality(lm: Landmark[], exercise: string): Quality {
+  const warnings: string[] = [];
+  const oriented = orientForServer(lm);
+  const needed = REQUIRED[exercise] ?? REQUIRED.squat;
+  const weak = needed.filter((i) => (oriented[i]?.visibility ?? 0) < 0.5);
+  if (weak.length > 0) {
+    return {
+      blocking:
+        'We could not see your whole body clearly. Film from the side with your head to your feet in frame and good light, then try again.',
+      warnings,
+    };
+  }
+
+  // Front-on footage: shoulders far apart in the image relative to the torso
+  const sh = Math.abs(lm[LM.LEFT_SHOULDER].x - lm[LM.RIGHT_SHOULDER].x);
+  const torso = Math.hypot(
+    (lm[LM.LEFT_SHOULDER].x + lm[LM.RIGHT_SHOULDER].x) / 2 - (lm[LM.LEFT_HIP].x + lm[LM.RIGHT_HIP].x) / 2,
+    (lm[LM.LEFT_SHOULDER].y + lm[LM.RIGHT_SHOULDER].y) / 2 - (lm[LM.LEFT_HIP].y + lm[LM.RIGHT_HIP].y) / 2
+  );
+  if (torso > 0 && sh / torso > 0.55) {
+    warnings.push('This looks like a front-on view. Joint angles are only reliable when filmed from the side.');
+  }
+
+  const farSide = visibleSide(lm) === 'left' ? SIDE_JOINTS.right : SIDE_JOINTS.left;
+  if (AVG(farSide.map((i) => lm[i]?.visibility ?? 0)) < 0.3) {
+    warnings.push('The far side of your body is hidden, so its joints are estimated. We read the side facing the camera.');
+  }
+
+  const inFrame = lm.slice(11, 29).some((p) => p.x < 0.02 || p.x > 0.98 || p.y < 0.02 || p.y > 0.98);
+  if (inFrame) warnings.push('Part of your body is at the edge of the frame, which can throw angles off.');
+
+  return { blocking: null, warnings };
+}
+
+/**
+ * Scan the clip and return the time of the bottom of the deepest rep:
+ * lowest hips for a squat, lowest shoulders for a push-up, the middle of the clip for a plank.
+ */
+export async function findBottom(
+  video: HTMLVideoElement,
+  exercise: string,
+  onProgress: (fraction: number) => void,
+  shouldStop: () => boolean
+): Promise<number | null> {
+  const duration = Math.min(video.duration, 30);
+  if (!isFinite(duration) || duration <= 0) return null;
+  if (exercise === 'plank') return duration / 2;
+
+  const step = 1 / 6;
+  let best: { t: number; y: number } | null = null;
+  for (let t = 0; t <= duration; t += step) {
+    if (shouldStop()) return null;
+    await seekTo(video, t);
+    const lm = await detectFrame(video);
+    if (lm) {
+      const side = visibleSide(lm);
+      const idx = side === 'left' ? SIDE_JOINTS.left : SIDE_JOINTS.right;
+      const joint = exercise === 'squat' ? idx[3] : idx[0]; // hip or shoulder
+      const lmJoint = lm[joint];
+      if (lmJoint && lmJoint.visibility > 0.5 && (!best || lmJoint.y > best.y)) best = { t, y: lmJoint.y };
+    }
+    onProgress(Math.min(1, t / duration));
+  }
+  return best ? best.t : null;
+}

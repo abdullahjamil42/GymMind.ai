@@ -11,6 +11,12 @@ import { connectToDatabase } from '@/lib/db/connection';
 import { User, ChatMessageModel, WorkoutPlanModel } from '@/lib/db/schemas';
 import { generateLLMResponse, LLMMessage } from '@/lib/ai/llm-client';
 
+// A model on your own server is slow on long answers; let Vercel wait for it
+export const maxDuration = 60;
+
+// Daily message cap per user, so one account can't run up the GPU bill
+const DAILY_LIMIT = Number(process.env.CHAT_DAILY_LIMIT) || 30;
+
 // ==========================================
 // System Prompt for Gym Coach
 // ==========================================
@@ -141,6 +147,18 @@ export async function POST(request: NextRequest) {
     }
 
     await connectToDatabase();
+
+    const sentToday = await ChatMessageModel.countDocuments({
+      userId: session.user.id,
+      role: 'user',
+      timestamp: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    });
+    if (sentToday >= DAILY_LIMIT) {
+      return NextResponse.json(
+        { error: `You've reached today's limit of ${DAILY_LIMIT} coach messages. Try again tomorrow.` },
+        { status: 429 }
+      );
+    }
 
     // Fetch user profile
     const user = await User.findById(session.user.id).lean();

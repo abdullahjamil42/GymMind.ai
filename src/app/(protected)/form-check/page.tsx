@@ -16,6 +16,15 @@ import {
   ScanLine,
   Info
 } from 'lucide-react';
+import {
+  assessQuality,
+  detectFrame,
+  findBottom,
+  loadLandmarker,
+  orientForServer,
+  seekTo,
+  type Landmark,
+} from '@/lib/pose/detector';
 
 interface JointAngle {
   name: string;
@@ -55,48 +64,25 @@ export default function FormCheckPage() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [poseLoaded, setPoseLoaded] = useState(false);
-  const [keypoints, setKeypoints] = useState<any[]>([]);
+  const [modelState, setModelState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [keypoints, setKeypoints] = useState<Landmark[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [scanProgress, setScanProgress] = useState<number | null>(null);
+  const stopScan = useRef(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const poseRef = useRef<any>(null);
-  const animationRef = useRef<number | null>(null);
 
-  // Load MediaPipe Pose
+  // Load the pose model once (about 9 MB, served from this site, runs in the browser)
   useEffect(() => {
-    const loadMediaPipe = async () => {
-      try {
-        // Load MediaPipe scripts dynamically
-        const script1 = document.createElement('script');
-        script1.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1635988162/pose.js';
-        script1.crossOrigin = 'anonymous';
-        document.head.appendChild(script1);
-
-        const script2 = document.createElement('script');
-        script2.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1632432234/camera_utils.js';
-        script2.crossOrigin = 'anonymous';
-        document.head.appendChild(script2);
-
-        const script3 = document.createElement('script');
-        script3.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1620248257/drawing_utils.js';
-        script3.crossOrigin = 'anonymous';
-        document.head.appendChild(script3);
-
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        setPoseLoaded(true);
-      } catch (err) {
-        console.error('Failed to load MediaPipe:', err);
-      }
-    };
-
-    loadMediaPipe();
-
+    let cancelled = false;
+    loadLandmarker()
+      .then(() => !cancelled && setModelState('ready'))
+      .catch(() => !cancelled && setModelState('failed'));
     return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
+      cancelled = true;
+      stopScan.current = true;
     };
   }, []);
 
@@ -115,6 +101,17 @@ export default function FormCheckPage() {
     setAnalysisResult(null);
     setError('');
     setKeypoints([]);
+    setWarnings([]);
+  };
+
+  // Load the bundled side-on squat clip so people can try the feature without filming
+  const trySample = () => {
+    setSelectedExercise('squat');
+    setVideoSrc('/samples/squat-side.mp4');
+    setAnalysisResult(null);
+    setError('');
+    setKeypoints([]);
+    setWarnings([]);
   };
 
   // Toggle video playback
@@ -135,50 +132,62 @@ export default function FormCheckPage() {
     setAnalysisResult(null);
     setError('');
     setKeypoints([]);
+    setWarnings([]);
+    setScanProgress(null);
+    stopScan.current = true;
     setIsPlaying(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
-  // Analyze single frame with simulated keypoints
+  // Measure the frame currently shown and send its joint positions for analysis
+  const checkCurrentFrame = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const landmarks = await detectFrame(video);
+    if (!landmarks) {
+      setKeypoints([]);
+      setAnalysisResult(null);
+      setWarnings([]);
+      throw new Error('No person found in this frame. Film from the side with your whole body in view.');
+    }
+    setKeypoints(landmarks);
+
+    const quality = assessQuality(landmarks, selectedExercise);
+    setWarnings(quality.warnings);
+    if (quality.blocking) {
+      setAnalysisResult(null);
+      throw new Error(quality.blocking);
+    }
+
+    const response = await fetch('/api/form-analysis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        exerciseType: selectedExercise,
+        // Landmarks are normalised to the frame, so x is stretched on a wide video.
+        // Scale x by the aspect ratio so angles are measured on true geometry.
+        keypoints: orientForServer(landmarks).map((p) => ({
+          ...p,
+          x: p.x * ((videoRef.current?.videoWidth || 1) / (videoRef.current?.videoHeight || 1)),
+        })),
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Analysis failed');
+    setAnalysisResult(data.analysis);
+  };
+
   const analyzeFrame = async () => {
     if (!videoRef.current || isAnalyzing) return;
-
     setIsAnalyzing(true);
     setError('');
-
     try {
-      // Pause video at current frame
       videoRef.current.pause();
       setIsPlaying(false);
-
-      // Generate simulated keypoints based on video dimensions
-      // In production, this would use actual MediaPipe pose detection
-      const simulatedKeypoints = generateSimulatedKeypoints(
-        videoRef.current.videoWidth,
-        videoRef.current.videoHeight
-      );
-
-      setKeypoints(simulatedKeypoints);
-
-      // Send to API for analysis
-      const response = await fetch('/api/form-analysis', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          exerciseType: selectedExercise,
-          keypoints: simulatedKeypoints,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Analysis failed');
-      }
-
-      setAnalysisResult(data.analysis);
+      await checkCurrentFrame();
     } catch (err: any) {
       setError(err.message || 'Failed to analyze form');
     } finally {
@@ -186,57 +195,31 @@ export default function FormCheckPage() {
     }
   };
 
-  // Generate simulated keypoints for demo purposes
-  // In production, MediaPipe would provide real keypoints
-  const generateSimulatedKeypoints = (width: number, height: number) => {
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    // Create 33 landmarks matching MediaPipe Pose format
-    const landmarks = [];
-    
-    // Simulated body pose positions (approximating a person in frame)
-    const positions = [
-      { x: centerX, y: centerY * 0.3 }, // nose
-      { x: centerX - 10, y: centerY * 0.28 }, // left eye inner
-      { x: centerX - 20, y: centerY * 0.28 }, // left eye
-      { x: centerX - 30, y: centerY * 0.28 }, // left eye outer
-      { x: centerX + 10, y: centerY * 0.28 }, // right eye inner
-      { x: centerX + 20, y: centerY * 0.28 }, // right eye
-      { x: centerX + 30, y: centerY * 0.28 }, // right eye outer
-      { x: centerX - 50, y: centerY * 0.3 }, // left ear
-      { x: centerX + 50, y: centerY * 0.3 }, // right ear
-      { x: centerX - 15, y: centerY * 0.35 }, // mouth left
-      { x: centerX + 15, y: centerY * 0.35 }, // mouth right
-      { x: centerX - 80, y: centerY * 0.5 }, // left shoulder
-      { x: centerX + 80, y: centerY * 0.5 }, // right shoulder
-      { x: centerX - 120, y: centerY * 0.7 }, // left elbow
-      { x: centerX + 120, y: centerY * 0.7 }, // right elbow
-      { x: centerX - 140, y: centerY * 0.9 }, // left wrist
-      { x: centerX + 140, y: centerY * 0.9 }, // right wrist
-      { x: centerX - 145, y: centerY * 0.92 }, // left pinky
-      { x: centerX + 145, y: centerY * 0.92 }, // right pinky
-      { x: centerX - 148, y: centerY * 0.91 }, // left index
-      { x: centerX + 148, y: centerY * 0.91 }, // right index
-      { x: centerX - 142, y: centerY * 0.88 }, // left thumb
-      { x: centerX + 142, y: centerY * 0.88 }, // right thumb
-      { x: centerX - 60, y: centerY * 0.85 }, // left hip
-      { x: centerX + 60, y: centerY * 0.85 }, // right hip
-      { x: centerX - 65, y: centerY * 1.2 }, // left knee
-      { x: centerX + 65, y: centerY * 1.2 }, // right knee
-      { x: centerX - 70, y: centerY * 1.55 }, // left ankle
-      { x: centerX + 70, y: centerY * 1.55 }, // right ankle
-      { x: centerX - 75, y: centerY * 1.6 }, // left heel
-      { x: centerX + 75, y: centerY * 1.6 }, // right heel
-      { x: centerX - 65, y: centerY * 1.62 }, // left foot index
-      { x: centerX + 65, y: centerY * 1.62 }, // right foot index
-    ];
-
-    return positions.map(pos => ({
-      x: pos.x / width,
-      y: pos.y / height,
-      visibility: 0.9 + Math.random() * 0.1,
-    }));
+  // Scan the whole clip, jump to the bottom of the deepest rep and check it
+  const analyzeSet = async () => {
+    const video = videoRef.current;
+    if (!video || isAnalyzing) return;
+    setIsAnalyzing(true);
+    setError('');
+    setAnalysisResult(null);
+    stopScan.current = false;
+    try {
+      video.pause();
+      setIsPlaying(false);
+      setScanProgress(0);
+      const t = await findBottom(video, selectedExercise, setScanProgress, () => stopScan.current);
+      if (stopScan.current) return;
+      if (t === null) {
+        throw new Error('We could not find you in this video. Film from the side with your whole body in frame.');
+      }
+      await seekTo(video, t);
+      await checkCurrentFrame();
+    } catch (err: any) {
+      setError(err.message || 'Failed to analyze form');
+    } finally {
+      setScanProgress(null);
+      setIsAnalyzing(false);
+    }
   };
 
   // Draw keypoints on canvas
@@ -336,7 +319,7 @@ export default function FormCheckPage() {
         <div>
           <h1 className="page-title">Form check <span className="ml-2 align-middle font-mono text-xs font-normal text-gray-400">beta</span></h1>
           <p className="mt-2 text-sm text-gray-300">
-            Upload a set and pause on a rep for coaching notes. Angles shown are a demo pose for now, not measured from your video
+            Upload a side-on video of a set. Your joints are measured in the browser, so the video never leaves your device
           </p>
         </div>
 
@@ -391,9 +374,24 @@ export default function FormCheckPage() {
                 <p className="mb-6 max-w-sm text-sm text-gray-400">
                   Film from the side, whole body in frame. You will pick the {selectedName.toLowerCase()} frame to check after upload
                 </p>
-                <button type="button" className="btn-secondary h-9 px-4">
-                  Choose file
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button type="button" className="btn-secondary h-9 px-4">
+                    Choose file
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      trySample();
+                    }}
+                    className="btn-accent h-9 px-4"
+                  >
+                    Try a sample squat
+                  </button>
+                </div>
+                <p className="mt-4 text-xs text-gray-500">
+                  No clip handy? The sample is a side-on bodyweight squat, so you can see how it reads
+                </p>
               </div>
             ) : (
               /* Video player */
@@ -413,6 +411,16 @@ export default function FormCheckPage() {
                   </div>
                 </div>
 
+                {videoSrc === '/samples/squat-side.mp4' && (
+                  <p className="text-xs text-gray-500">
+                    Sample clip: stock footage from{' '}
+                    <a href="https://mixkit.co/free-stock-video/man-doing-squats-at-home-21273/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-gray-300">
+                      Mixkit
+                    </a>
+                    , used under the Mixkit free license.
+                  </p>
+                )}
+
                 {/* Video controls */}
                 <div className="flex items-center gap-2">
                   <button
@@ -428,21 +436,35 @@ export default function FormCheckPage() {
                   </button>
 
                   <button
-                    onClick={analyzeFrame}
-                    disabled={isAnalyzing}
-                    className="btn-primary flex-1"
+                    onClick={analyzeSet}
+                    disabled={isAnalyzing || modelState !== 'ready'}
+                    className="btn-accent flex-1"
                   >
-                    {isAnalyzing ? (
+                    {scanProgress !== null ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-                        Checking frame
+                        Scanning {Math.round(scanProgress * 100)}%
+                      </>
+                    ) : isAnalyzing ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                        Checking
                       </>
                     ) : (
                       <>
                         <ScanLine className="h-4 w-4" strokeWidth={1.5} />
-                        Check this frame
+                        Find deepest rep and check
                       </>
                     )}
+                  </button>
+
+                  <button
+                    onClick={analyzeFrame}
+                    disabled={isAnalyzing || modelState !== 'ready'}
+                    className="btn-secondary"
+                    title="Check the frame you paused on"
+                  >
+                    This frame
                   </button>
 
                   <button
@@ -464,6 +486,18 @@ export default function FormCheckPage() {
               onChange={handleFileUpload}
               className="hidden"
             />
+
+            {modelState === 'loading' && (
+              <p className="mt-4 flex items-center gap-2 text-xs text-gray-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                Loading the pose model (about 9 MB, once)
+              </p>
+            )}
+            {modelState === 'failed' && (
+              <p className="mt-4 text-xs text-[#e5484d]">
+                The pose model could not load. Check your connection, use a recent Chrome, Safari or Firefox, and reload.
+              </p>
+            )}
 
             {error && (
               <div className="mt-4 flex items-start gap-2 rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-sm text-gray-100">
@@ -488,11 +522,25 @@ export default function FormCheckPage() {
               <div className="flex flex-col items-center py-16 text-center">
                 <ScanLine className="mb-4 h-[18px] w-[18px] text-gray-400" strokeWidth={1.5} />
                 <p className="max-w-xs text-sm text-gray-400">
-                  Upload a video, pause on a rep and choose Check this frame
+                  Upload a video and choose Find deepest rep and check
                 </p>
               </div>
             ) : (
               <div className="space-y-8">
+                {warnings.length > 0 && (
+                  <div className="rounded-[10px] border border-[#d6a54a]/30 bg-[#d6a54a]/10 px-4 py-3">
+                    <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-100">
+                      <AlertTriangle className="h-4 w-4 text-[#d6a54a]" strokeWidth={1.5} />
+                      Treat these numbers with care
+                    </p>
+                    <ul className="list-disc space-y-1 pl-6 text-sm text-gray-300">
+                      {warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {/* Overall score */}
                 <div>
                   <div className="flex items-end justify-between">
@@ -604,6 +652,39 @@ export default function FormCheckPage() {
         </section>
       </div>
 
+      {/* Limits and warnings */}
+      <section className="mt-12 rounded-2xl border border-white/[0.08] bg-gray-800 p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-medium text-gray-100">
+          <AlertTriangle className="h-4 w-4 text-[#d6a54a]" strokeWidth={1.5} />
+          What this can and cannot do
+        </h2>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-gray-300">For a good reading</h3>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-gray-400">
+              <li>Film from the side, at hip height, with the phone still and your whole body in frame.</li>
+              <li>Use good light and clothes that show your joints. Baggy clothes hide hips and knees.</li>
+              <li>Keep the bar and plates from covering your hips, and keep other people out of the shot.</li>
+              <li>Squat and push-up measure the deepest rep. Plank measures the middle of the clip.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-gray-300">Limits</h3>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-gray-400">
+              <li>It works from a flat 2D video, so angles are estimates, often off by 5 to 10 degrees or more.</li>
+              <li>Camera angle changes the numbers. A view that is not truly side-on will misread depth and lean.</li>
+              <li>It measures joint angles only. It does not see bar path, foot grip, balance or how heavy the load is.</li>
+              <li>The &quot;ideal&quot; ranges are general guidelines, not a fit for your body or mobility.</li>
+              <li>Coaching text is written by an AI model from the measured angles and can be wrong.</li>
+              <li>Not medical advice and not a diagnosis. Stop if something hurts, and see a qualified coach or clinician about pain or injury.</li>
+            </ul>
+          </div>
+        </div>
+        <p className="mt-6 text-xs text-gray-500">
+          Privacy: the video stays on your device. Only the joint coordinates of the checked frame are sent to the server.
+        </p>
+      </section>
+
       {/* How it works */}
       <section className="mt-12 border-t border-white/[0.08] pt-8">
         <h2 className="mb-6 text-[15px] font-medium text-gray-100">How it works</h2>
@@ -611,7 +692,7 @@ export default function FormCheckPage() {
           {[
             { title: 'Pick the lift', body: 'Squat, push-up or plank' },
             { title: 'Upload your set', body: 'A side-on video with your whole body in frame' },
-            { title: 'Check a frame', body: 'Pause on a rep and run the check' },
+            { title: 'Find the bottom', body: 'The deepest rep is found and measured in your browser' },
             { title: 'Read the fixes', body: 'Coach feedback and cues for your next set' },
           ].map((step, idx) => (
             <li key={step.title} className="flex gap-3">

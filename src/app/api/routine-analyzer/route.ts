@@ -10,6 +10,9 @@ import { authOptions } from '@/lib/auth/auth-options';
 import { connectToDatabase } from '@/lib/db/connection';
 import { generateLLMResponse, LLMMessage } from '@/lib/ai/llm-client';
 
+// Self-hosted models answer slowly; allow the function to wait
+export const maxDuration = 60;
+
 // ==========================================
 // Types
 // ==========================================

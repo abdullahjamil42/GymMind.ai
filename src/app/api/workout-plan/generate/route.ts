@@ -6,6 +6,9 @@ import { User, WorkoutPlanModel } from '@/lib/db/schemas';
 import { generateWorkoutPlan } from '@/lib/ai/workout-generator';
 import { UserProfile, FitnessGoal, ExperienceLevel, TrainingLocation, DayOfWeek, Gender } from '@/types';
 
+// Self-hosted models answer slowly; allow the function to wait
+export const maxDuration = 60;
+
 /**
  * POST /api/workout-plan/generate
  * Generate a new AI workout plan for the authenticated user

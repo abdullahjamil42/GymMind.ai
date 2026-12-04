@@ -11,6 +11,9 @@ import { connectToDatabase } from '@/lib/db/connection';
 import { User, MealEntryModel } from '@/lib/db/schemas';
 import { generateLLMResponse, LLMMessage } from '@/lib/ai/llm-client';
 
+// Self-hosted models answer slowly; allow the function to wait
+export const maxDuration = 60;
+
 // ==========================================
 // Food Database & Nutrition Calculation
 // ==========================================
