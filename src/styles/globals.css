@@ -13,7 +13,7 @@
     --foreground: 0 0% 93%;           /* #ededed primary text */
     --card: 240 4% 10%;               /* #19191b card */
     --card-foreground: 0 0% 93%;
-    --primary: 77 85% 62%;            /* #c4f04a chalk lime */
+    --primary: 74 100% 55%;            /* #c6ff1a neon lime */
     --primary-foreground: 240 6% 6%;
     --secondary: 240 3% 14%;          /* #232325 raised */
     --secondary-foreground: 0 0% 93%;
@@ -43,12 +43,12 @@
   }
 
   ::selection {
-    background: #c4f04a;
+    background: #c6ff1a;
     color: #0f0f10;
   }
 
   :focus-visible {
-    outline: 2px solid #c4f04a;
+    outline: 2px solid #c6ff1a;
     outline-offset: 2px;
   }
 }
@@ -73,7 +73,7 @@
   }
 
   .btn-accent {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary-500 px-5 text-sm font-medium text-gray-950 transition-[background-color,transform] duration-150 ease-out hover:bg-primary-400 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary-500 px-5 text-sm font-medium text-gray-950 transition-[background-color,transform] duration-150 ease-out shadow-[0_0_24px_-4px_rgba(198,255,26,0.55)] hover:bg-primary-400 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-secondary {
@@ -103,7 +103,15 @@
   }
 
   .page-title {
-    @apply text-[28px] font-medium leading-tight tracking-[-0.01em] text-gray-100 sm:text-[32px];
+    @apply text-[40px] font-medium leading-[1] tracking-[-0.03em] text-gray-100 sm:text-[56px];
+    padding-bottom: 0.15em;
+  }
+
+  .card-base {
+    transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-base:hover {
+    border-color: rgba(198, 255, 26, 0.28);
   }
 
   /* Signature: viewfinder corner brackets around whatever the coach is looking at */
@@ -117,7 +125,7 @@
     width: 14px;
     height: 14px;
     pointer-events: none;
-    border-color: #c4f04a;
+    border-color: #c6ff1a;
     border-style: solid;
   }
   .viewfinder::before {
@@ -210,5 +218,58 @@
   /* Skeleton loading animation */
   .skeleton {
     @apply bg-gray-700 animate-pulse rounded-md;
+  }
+}
+
+
+/* Page entrance: elements fade up in sequence. Set --i on each element to stagger. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Bars and rings that draw in */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.grow-y {
+  transform-origin: bottom;
+  animation: grow-y 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+}
+
+/* A lime ping for a finished set or a logged meal */
+@keyframes ping-lime {
+  0% {
+    box-shadow: 0 0 0 0 rgba(198, 255, 26, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(198, 255, 26, 0);
+  }
+}
+.ping-lime {
+  animation: ping-lime 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .grow-y,
+  .ping-lime {
+    animation: none;
   }
 }

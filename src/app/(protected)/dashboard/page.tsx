@@ -17,6 +17,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import ChatModal from './ChatModal';
+import CountUp from '@/components/ui/CountUp';
 import { checkProfileCompletion, getProfileCompletionMessage, type ProfileCompletionStatus } from '@/lib/utils/profileCompletion';
 
 export default function DashboardPage() {
@@ -179,30 +180,35 @@ export default function DashboardPage() {
   });
 
   const stats = [
-    { label: 'Workouts', value: progressStats.workoutsThisWeek.toLocaleString(), unit: '', context: 'this week', accent: true },
-    { label: 'Streak', value: progressStats.currentStreak.toLocaleString(), unit: 'd', context: 'days in a row' },
-    { label: 'Training time', value: (Math.round(progressStats.totalDuration / 60) || 0).toLocaleString(), unit: 'h', context: 'total logged' },
-    { label: 'Calories', value: nutritionStats.todayCalories.toLocaleString(), unit: 'kcal', context: 'eaten today' },
+    { label: 'Workouts', value: progressStats.workoutsThisWeek, unit: '', context: 'this week', accent: true },
+    { label: 'Streak', value: progressStats.currentStreak, unit: 'd', context: 'days in a row' },
+    { label: 'Training time', value: Math.round(progressStats.totalDuration / 60) || 0, unit: 'h', context: 'total logged' },
+    { label: 'Calories', value: nutritionStats.todayCalories, unit: 'kcal', context: 'eaten today' },
   ];
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const firstName = session?.user?.name?.split(' ')[0];
+
   return (
-    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">
-      {/* Page header */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8 lg:py-12">
+      {/* Greeting and the one thing to do */}
+      <div className="rise flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-meta mb-2">{todayLabel}</p>
-          <h1 className="page-title">Overview</h1>
-          {motivationQuote && (
-            <p className="mt-2 max-w-xl text-sm text-gray-400">{motivationQuote}</p>
-          )}
+          <p className="text-meta mb-4">{todayLabel}</p>
+          <h1 className="page-title max-w-3xl text-[44px] sm:text-[72px] lg:text-[88px]">
+            {greeting}
+            {firstName ? `, ${firstName}.` : '.'}
+          </h1>
+          {motivationQuote && <p className="mt-4 max-w-xl text-base text-gray-400">{motivationQuote}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setChatOpen(true)} className="btn-secondary">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-nowrap">
+          <button type="button" onClick={() => setChatOpen(true)} className="btn-secondary h-14 px-6 text-base">
             <MessageSquare className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
             Ask coach
           </button>
-          <Link href="/workout-session" className="btn-primary">
-            <Dumbbell className="h-4 w-4" strokeWidth={1.5} />
+          <Link href="/workout-session" className="btn-accent h-14 px-8 text-base">
+            <Dumbbell className="h-5 w-5" strokeWidth={1.75} />
             Start workout
           </Link>
         </div>
@@ -210,17 +216,20 @@ export default function DashboardPage() {
 
       {/* Profile completion */}
       {profileStatus && !profileStatus.isComplete && (
-        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-gray-800 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="rise mt-10 flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-gray-800 p-5 sm:flex-row sm:items-center sm:justify-between"
+          style={{ ['--i' as string]: 1 }}
+        >
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400/80" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-hidden="true" />
               <h2 className="text-sm font-medium text-gray-100">Complete your profile</h2>
               <span className="text-meta">{profileStatus.completionPercentage}%</span>
             </div>
             <p className="mb-3 text-sm text-gray-300">{getProfileCompletionMessage(profileStatus)}</p>
             <div className="h-1 w-full max-w-md overflow-hidden rounded-full bg-gray-700">
               <div
-                className="h-1 rounded-full bg-amber-400/80"
+                className="h-1 rounded-full bg-primary-500 transition-[width] duration-700 ease-out"
                 style={{ width: `${profileStatus.completionPercentage}%` }}
               />
             </div>
@@ -231,84 +240,86 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left: figures and activity */}
-        <div className="space-y-6 lg:col-span-2">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.08] md:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.label} className="bg-gray-800 p-5">
-                <p className="text-sm text-gray-400">{stat.label}</p>
-                <p className="mt-3 font-mono text-[32px] font-medium leading-none tabular-nums">
-                  <span className={stat.accent ? 'text-primary-500' : 'text-gray-100'}>{stat.value}</span>
-                  {stat.unit && <span className="ml-1 text-sm text-gray-400">{stat.unit}</span>}
-                </p>
-                <p className="mt-2 text-xs text-gray-500">{stat.context}</p>
-              </div>
-            ))}
+      {/* The numbers, large and open */}
+      <div className="mt-12 grid grid-cols-2 border-t border-white/[0.08] lg:grid-cols-4">
+        {stats.map((stat, i) => (
+          <div
+            key={stat.label}
+            className="rise border-b border-white/[0.08] py-8 pr-6 lg:border-b-0 lg:border-r lg:pl-8 lg:first:pl-0 lg:last:border-r-0"
+            style={{ ['--i' as string]: i + 2 }}
+          >
+            <p className="text-sm text-gray-400">{stat.label}</p>
+            <p className="type-display mt-4 font-mono text-[56px] leading-none tabular-nums sm:text-[72px] lg:text-[84px]">
+              <span className={stat.accent ? 'text-primary-500' : 'text-gray-100'}>
+                <CountUp value={stat.value} />
+              </span>
+              {stat.unit && <span className="ml-1.5 text-lg text-gray-400">{stat.unit}</span>}
+            </p>
+            <p className="mt-3 text-xs text-gray-500">{stat.context}</p>
           </div>
+        ))}
+      </div>
 
-          {/* Recent activity */}
-          <section className="card-base">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-medium text-gray-100">Recent activity</h2>
-              {progressStats.recentWorkouts.length > 0 && (
-                <Link href="/progress" className="btn-ghost -mr-3 h-8">
-                  View all
-                  <ChevronRight className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
-                </Link>
-              )}
-            </div>
-            {progressStats.recentWorkouts.length > 0 ? (
-              <ul className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
-                {progressStats.recentWorkouts.map((workout, index) => (
-                  <li key={index} className="flex h-14 items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Dumbbell className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
-                      <p className="truncate text-sm text-gray-100">{workout.workoutName}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-6">
-                      <span className="text-meta">{workout.date}</span>
-                      <span className="flex items-center gap-1 text-xs text-[#4cc38a]">
-                        <Check className="h-4 w-4" strokeWidth={1.5} />
-                        Completed
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex flex-col items-start gap-4 border-t border-white/[0.08] pt-6">
-                <div>
-                  <p className="text-sm text-gray-100">No workouts logged yet</p>
-                  <p className="mt-1 text-sm text-gray-400">Finished sessions show up here with their date</p>
-                </div>
-                <Link href="/workout-session" className="btn-secondary h-9 px-4">
-                  Start your first workout
-                </Link>
-              </div>
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-5">
+        {/* Recent activity */}
+        <section className="card-base rise lg:col-span-3" style={{ ['--i' as string]: 6 }}>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-medium text-gray-100">Recent activity</h2>
+            {progressStats.recentWorkouts.length > 0 && (
+              <Link href="/progress" className="btn-ghost -mr-3 h-8">
+                View all
+                <ChevronRight className="h-4 w-4 text-gray-400" strokeWidth={1.5} />
+              </Link>
             )}
-          </section>
-        </div>
+          </div>
+          {progressStats.recentWorkouts.length > 0 ? (
+            <ul className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+              {progressStats.recentWorkouts.map((workout, index) => (
+                <li key={index} className="flex h-14 items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Dumbbell className="h-4 w-4 shrink-0 text-primary-500" strokeWidth={1.5} />
+                    <p className="truncate text-sm text-gray-100">{workout.workoutName}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-6">
+                    <span className="text-meta">{workout.date}</span>
+                    <span className="flex items-center gap-1 text-xs text-[#4cc38a]">
+                      <Check className="h-4 w-4" strokeWidth={1.5} />
+                      Completed
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex flex-col items-start gap-4 border-t border-white/[0.08] pt-6">
+              <div>
+                <p className="type-display text-2xl text-gray-100">No workouts logged yet</p>
+                <p className="mt-1 text-sm text-gray-400">Finished sessions show up here with their date</p>
+              </div>
+              <Link href="/workout-session" className="btn-accent h-10 px-5">
+                Start your first workout
+              </Link>
+            </div>
+          )}
+        </section>
 
-        {/* Right: shortcuts */}
-        <section className="rounded-2xl border border-white/[0.08] bg-gray-800 p-3 lg:self-start">
-          <h2 className="px-3 pb-2 pt-2 text-base font-medium text-gray-100">Shortcuts</h2>
-          <ul className="space-y-0.5">
-            {quickActions.map((action) => (
-              <li key={action.href}>
+        {/* Shortcuts as tiles */}
+        <section className="lg:col-span-2">
+          <ul className="grid grid-cols-2 gap-3">
+            {quickActions.slice(1).map((action, i) => (
+              <li key={action.href} className="rise" style={{ ['--i' as string]: i + 7 }}>
                 <Link
                   href={action.href}
-                  className="group flex items-center gap-3 rounded-[10px] px-3 py-2.5 transition-colors duration-150 ease-out hover:bg-gray-700"
+                  className="group flex h-full min-h-[116px] flex-col justify-between rounded-2xl border border-white/[0.08] bg-gray-800 p-4 transition-[border-color,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary-500/40 hover:bg-gray-700"
                 >
-                  <action.icon className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.5} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-gray-100">{action.title}</span>
-                    <span className="block truncate text-xs text-gray-400">{action.description}</span>
-                  </span>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-gray-500 transition-colors duration-150 ease-out group-hover:text-gray-300"
+                  <action.icon
+                    className="h-5 w-5 text-gray-400 transition-colors duration-200 group-hover:text-primary-500"
                     strokeWidth={1.5}
                   />
+                  <span>
+                    <span className="block text-sm font-medium text-gray-100">{action.title}</span>
+                    <span className="mt-0.5 block text-xs text-gray-400">{action.description}</span>
+                  </span>
                 </Link>
               </li>
             ))}

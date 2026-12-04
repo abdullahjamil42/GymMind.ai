@@ -394,9 +394,9 @@ export default function WorkoutSessionPage() {
 
           {/* Rest timer */}
           {isResting && (
-            <div className="card-base flex flex-col items-center py-12 text-center">
+            <div className="card-base ping-lime flex flex-col items-center py-14 text-center">
               <p className="text-sm text-gray-400">Rest</p>
-              <p className="mt-3 font-mono text-[96px] font-medium leading-none tabular-nums tracking-[-0.02em] text-primary-500">
+              <p className="type-display mt-3 font-mono text-[120px] sm:text-[160px] leading-none tabular-nums text-primary-500">
                 {formatTime(restTimeLeft)}
               </p>
               <p className="text-meta mt-4">
@@ -463,7 +463,7 @@ export default function WorkoutSessionPage() {
 
                 {/* Actions */}
                 <div className="flex gap-3">
-                  <button onClick={completeSet} className="btn-primary h-12 flex-1">
+                  <button onClick={completeSet} className="btn-accent h-14 flex-1 text-base">
                     <Check className="h-4 w-4" strokeWidth={1.5} />
                     Complete set
                   </button>

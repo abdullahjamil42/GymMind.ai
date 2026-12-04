@@ -1,5 +1,6 @@
 'use client';
 
+import CountUp from '@/components/ui/CountUp';
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -132,10 +133,10 @@ export default function ProgressPage() {
   const weeklyTotal = weeklySummary.reduce((sum, w) => sum + w.count, 0);
 
   const statCards = [
-    { label: 'Workouts', value: String(stats?.totalWorkouts || 0), note: `last ${range} days` },
-    { label: 'Current streak', value: String(stats?.currentStreak || 0), note: 'days in a row' },
-    { label: 'Time trained', value: formatDuration(stats?.totalDuration || 0), note: `last ${range} days` },
-    { label: 'Calories burned', value: (stats?.totalCalories || 0).toLocaleString(), note: 'estimated, kcal' },
+    { label: 'Workouts', count: stats?.totalWorkouts || 0, note: `last ${range} days`, accent: true },
+    { label: 'Current streak', count: stats?.currentStreak || 0, note: 'days in a row' },
+    { label: 'Time trained', text: formatDuration(stats?.totalDuration || 0), note: `last ${range} days` },
+    { label: 'Calories burned', count: stats?.totalCalories || 0, note: 'estimated, kcal' },
   ];
 
   return (
@@ -161,11 +162,15 @@ export default function ProgressPage() {
 
       {/* Stats */}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {statCards.map((s) => (
-          <div key={s.label} className="card-base p-5">
+        {statCards.map((s, i) => (
+          <div key={s.label} className="card-base rise p-5" style={{ ['--i' as string]: i + 1 }}>
             <p className="text-sm text-gray-300">{s.label}</p>
-            <p className="mt-3 font-mono text-[28px] font-medium leading-none tabular-nums text-gray-100">
-              {s.value}
+            <p
+              className={`type-display mt-3 font-mono text-[44px] leading-none tabular-nums sm:text-[52px] ${
+                s.accent ? 'text-primary-500' : 'text-gray-100'
+              }`}
+            >
+              {s.count !== undefined ? <CountUp value={s.count} /> : s.text}
             </p>
             <p className="text-meta mt-2">{s.note}</p>
           </div>
@@ -204,10 +209,10 @@ export default function ProgressPage() {
                           </span>
                         )}
                         <div
-                          className={`w-full max-w-12 rounded-t-md transition-[height] duration-500 ease-out ${
+                          className={`grow-y w-full max-w-12 rounded-t-md transition-[height] duration-500 ease-out ${
                             isCurrent ? 'bg-primary-500' : 'bg-gray-600'
                           }`}
-                          style={{ height: `${(week.count / maxWorkouts) * 100}%` }}
+                          style={{ height: `${(week.count / maxWorkouts) * 100}%`, ['--i' as string]: weeklySummary.indexOf(week) }}
                         />
                       </div>
                       <span

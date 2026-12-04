@@ -275,7 +275,7 @@ export default function FormCheckPage() {
     // Draw keypoints
     keypoints.forEach((point, idx) => {
       if (idx > 10) { // Skip face landmarks for cleaner visualization
-        ctx.fillStyle = '#c4f04a';
+        ctx.fillStyle = '#c6ff1a';
         ctx.beginPath();
         ctx.arc(point.x * canvas.width, point.y * canvas.height, 5, 0, 2 * Math.PI);
         ctx.fill();

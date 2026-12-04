@@ -94,7 +94,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      <div className="lg:pl-60">{children}</div>
+      <div className="lg:pl-60">
+        <div key={pathname} className="rise">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }
@@ -116,7 +120,7 @@ function SidebarNav({ pathname, onNavigate }: { pathname: string; onNavigate: ()
                     className={cn(
                       'flex h-9 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 ease-out',
                       active
-                        ? 'bg-gray-800 text-gray-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                        ? 'relative bg-gray-800 text-gray-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] before:absolute before:-left-3 before:top-2 before:h-5 before:w-[3px] before:rounded-r before:bg-primary-500'
                         : 'text-gray-300 hover:bg-gray-800/60 hover:text-gray-100'
                     )}
                   >

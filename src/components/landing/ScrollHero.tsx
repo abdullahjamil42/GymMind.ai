@@ -17,27 +17,61 @@ import Logo from '@/components/Logo';
  * With reduced motion the hero is static, shown fully measured.
  */
 
-export const ACCENT = '#c4f04a';
+export const ACCENT = '#c6ff1a';
 
 // Pose geometry in SVG units (lifter facing right). Angles in the card are computed from these points.
 const J = {
-  head: [218, 148],
-  shoulder: [190, 190],
-  elbow: [164, 226],
-  hand: [182, 186],
+  head: [204, 162],
+  shoulder: [174, 205],
+  elbow: [160, 281],
+  hand: [156, 199],
   hip: [68, 300],
   knee: [188, 318],
   ankle: [130, 424],
   toe: [182, 432],
 } as const;
 const MID_FOOT_X = 150;
-const VB = { x: 20, y: 100, w: 260, h: 360 };
-const BBOX = [44, 120, 248, 444]; // extent of the skeleton, plate included
+const HEAD_R = 28;
+const PLATE_R = 54;
+const VB = { x: 20, y: -60, w: 260, h: 520 }; // tall enough for the standing pose
 
+// The lifter squats: feet stay planted, the shin, thigh and torso swing between standing and the
+// bottom position above. Segment lengths come from the bottom pose, so it lines up exactly at depth 1.
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const dir = (a: readonly number[], b: readonly number[]) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+const LEN = { shin: dist(J.ankle, J.knee), thigh: dist(J.knee, J.hip), torso: dist(J.hip, J.shoulder) };
+const BOTTOM = { shin: dir(J.ankle, J.knee), thigh: dir(J.knee, J.hip), torso: dir(J.hip, J.shoulder) };
+const STAND = { shin: rad(-87.1), thigh: rad(-95.7), torso: rad(-80) };
+const rel = (a: readonly number[], b: readonly number[]) => [b[0] - a[0], b[1] - a[1]];
+const UP = { head: rel(J.shoulder, J.head), elbow: rel(J.shoulder, J.elbow), hand: rel(J.shoulder, J.hand), bar: [-18, -6] };
+
+// The neck runs from the shoulder to the edge of the head circle
+const neckEnd = (shoulder: number[], head: number[]) => {
+  const l = Math.hypot(shoulder[0] - head[0], shoulder[1] - head[1]);
+  return [head[0] + ((shoulder[0] - head[0]) / l) * HEAD_R, head[1] + ((shoulder[1] - head[1]) / l) * HEAD_R];
+};
+
+function pose(d: number) {
+  const shin = lerp(STAND.shin, BOTTOM.shin, d);
+  const thigh = lerp(STAND.thigh, BOTTOM.thigh, d);
+  const torso = lerp(STAND.torso, BOTTOM.torso, d);
+  const ankle = [...J.ankle];
+  const knee = [ankle[0] + LEN.shin * Math.cos(shin), ankle[1] + LEN.shin * Math.sin(shin)];
+  const hip = [knee[0] + LEN.thigh * Math.cos(thigh), knee[1] + LEN.thigh * Math.sin(thigh)];
+  const shoulder = [hip[0] + LEN.torso * Math.cos(torso), hip[1] + LEN.torso * Math.sin(torso)];
+  const dr = torso - BOTTOM.torso;
+  const at = (o: number[]) => [
+    shoulder[0] + o[0] * Math.cos(dr) - o[1] * Math.sin(dr),
+    shoulder[1] + o[0] * Math.sin(dr) + o[1] * Math.cos(dr),
+  ];
+  return { ankle, toe: [...J.toe], knee, hip, shoulder, head: at(UP.head), elbow: [shoulder[0] - 52, shoulder[1] + 64], hand: at(UP.hand), bar: at(UP.bar) };
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const seg = (p: number, a: number, b: number) => ease(clamp01((p - a) / (b - a)));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const MARK = 20; // half size of the final mark, matches the 40px mark in the next section
 const ARM = 16; // bracket arm length
@@ -58,6 +92,10 @@ export default function ScrollHero() {
   const drawRefs = useRef<(SVGPathElement | SVGLineElement | null)[]>([]);
   const arcRef = useRef<SVGPathElement>(null);
   const jointsRef = useRef<SVGGElement>(null);
+  const boneRefs = useRef<(SVGLineElement | null)[]>([]);
+  const jointDotRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const headCircleRef = useRef<SVGCircleElement>(null);
+  const plateRef = useRef<SVGCircleElement>(null);
   const tagRef = useRef<SVGTextElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
 
@@ -96,6 +134,15 @@ export default function ScrollHero() {
       const d2 = seg(p, 0.88, 0.97);
       const done = p >= 0.999;
 
+      // Squat depth: down while the camera pushes in, hold for the measuring, up, then down again
+      // so the lifter is at the bottom when the viewfinder closes on the knee.
+      let depth = seg(p, 0, 0.26);
+      depth = lerp(depth, 0, seg(p, 0.5, 0.62));
+      depth = lerp(depth, 1, seg(p, 0.64, 0.76));
+      if (reduced.matches) depth = 1;
+      const P = pose(depth);
+      const PB = pose(1);
+
       // Figure geometry in stage pixels (offsets ignore the scene transform)
       const fx = fig.offsetLeft;
       const fy = fig.offsetTop;
@@ -115,15 +162,28 @@ export default function ScrollHero() {
       const T = ([x, y]: number[]) => [ox + (x - ox) * s, oy + (y - oy) * s];
 
       // Viewfinder: loose around the lifter, locks on, closes on the knee, settles as the mark
-      const b0 = toStage(BBOX[0], BBOX[1]);
-      const b1 = toStage(BBOX[2], BBOX[3]);
+      const ext = [
+        [P.head[0] - HEAD_R, P.head[1] - HEAD_R],
+        [P.head[0] + HEAD_R, P.head[1] + HEAD_R],
+        [P.bar[0] - PLATE_R, P.bar[1] - PLATE_R],
+        [P.bar[0] + PLATE_R, P.bar[1] + PLATE_R],
+        P.hip,
+        P.knee,
+        P.toe,
+        P.ankle,
+      ];
+      const xs = ext.map((e) => e[0]);
+      const ys = ext.map((e) => e[1]);
+      const b0 = toStage(Math.min(...xs) - 4, Math.min(...ys) - 4);
+      const b1 = toStage(Math.max(...xs) + 10, Math.max(...ys) + 12);
       const loose = desktop ? 40 : 24;
       const tight = desktop ? 12 : 8;
       const R0 = [b0[0] - loose, b0[1] - loose, b1[0] + loose, b1[1] + loose];
       const t0 = T(b0);
       const t1 = T(b1);
       const Ra = [t0[0] - tight, t0[1] - tight, t1[0] + tight, t1[1] + tight];
-      const knee = T(toStage(J.knee[0], J.knee[1]));
+      const knee = T(toStage(P.knee[0], P.knee[1]));
+      const kneeB = T(toStage(PB.knee[0], PB.knee[1]));
       const Rk = [knee[0] - MARK, knee[1] - MARK, knee[0] + MARK, knee[1] + MARK];
       const mc = [W / 2, H - 64];
       const Rm = [mc[0] - MARK, mc[1] - MARK, mc[0] + MARK, mc[1] + MARK];
@@ -142,7 +202,7 @@ export default function ScrollHero() {
       });
 
       if (labelRef.current) {
-        labelRef.current.style.transform = `translate(${R[0]}px, ${R[1] - 28}px)`;
+        labelRef.current.style.transform = `translate(${R[0]}px, ${Math.max(R[1] - 28, 76)}px)`;
         labelRef.current.style.opacity = String(1 - d1);
       }
 
@@ -160,8 +220,51 @@ export default function ScrollHero() {
       });
       if (arcRef.current) arcRef.current.style.strokeDashoffset = String(1 - arc);
       if (jointsRef.current) jointsRef.current.style.opacity = String(b);
+
+      // Skeleton follows the pose
+      const bones = [
+        [P.shoulder, neckEnd(P.shoulder, P.head)],
+        [P.shoulder, P.hip],
+        [P.shoulder, P.elbow],
+        [P.elbow, P.hand],
+        [P.hip, P.knee],
+        [P.knee, P.ankle],
+        [P.ankle, P.toe],
+      ];
+      bones.forEach(([u, v], i) => {
+        const el = boneRefs.current[i];
+        if (!el) return;
+        el.setAttribute('x1', String(u[0]));
+        el.setAttribute('y1', String(u[1]));
+        el.setAttribute('x2', String(v[0]));
+        el.setAttribute('y2', String(v[1]));
+      });
+      headCircleRef.current?.setAttribute('cx', String(P.head[0]));
+      headCircleRef.current?.setAttribute('cy', String(P.head[1]));
+      plateRef.current?.setAttribute('cx', String(P.bar[0]));
+      plateRef.current?.setAttribute('cy', String(P.bar[1]));
+      [P.shoulder, P.elbow, P.hand, P.hip, P.knee, P.ankle, P.toe].forEach((j, i) => {
+        const el = jointDotRefs.current[i];
+        if (!el) return;
+        el.setAttribute('cx', String(j[0]));
+        el.setAttribute('cy', String(j[1]));
+      });
+
+      // Knee angle, measured from the live pose
+      const u1 = [P.hip[0] - P.knee[0], P.hip[1] - P.knee[1]];
+      const u2 = [P.ankle[0] - P.knee[0], P.ankle[1] - P.knee[1]];
+      const kneeAngle =
+        (Math.acos((u1[0] * u2[0] + u1[1] * u2[1]) / (Math.hypot(u1[0], u1[1]) * Math.hypot(u2[0], u2[1]))) * 180) / Math.PI;
+      const n1 = [u1[0] / Math.hypot(u1[0], u1[1]), u1[1] / Math.hypot(u1[0], u1[1])];
+      const n2 = [u2[0] / Math.hypot(u2[0], u2[1]), u2[1] / Math.hypot(u2[0], u2[1])];
+      arcRef.current?.setAttribute(
+        'd',
+        `M${P.knee[0] + 28 * n1[0]} ${P.knee[1] + 28 * n1[1]} A 28 28 0 0 0 ${P.knee[0] + 28 * n2[0]} ${P.knee[1] + 28 * n2[1]}`,
+      );
       if (tagRef.current) {
-        tagRef.current.textContent = `${Math.round(69 * arc)}°`;
+        tagRef.current.setAttribute('x', String(P.knee[0] + 10));
+        tagRef.current.setAttribute('y', String(P.knee[1] + 34));
+        tagRef.current.textContent = `${Math.round(kneeAngle * arc)}°`;
         tagRef.current.style.opacity = String(arc * (1 - c));
       }
 
@@ -175,8 +278,8 @@ export default function ScrollHero() {
       let cx: number;
       let cy: number;
       if (desktop) {
-        cx = Math.min(knee[0] + 40, W - 32 - cw);
-        cy = Math.min(Math.max(80, knee[1] - ch * 0.3), H - 32 - ch);
+        cx = Math.min(kneeB[0] + 40, W - 32 - cw);
+        cy = Math.min(Math.max(80, kneeB[1] - ch * 0.3), H - 32 - ch);
       } else {
         cx = 16;
         cy = 72;
@@ -212,7 +315,6 @@ export default function ScrollHero() {
     };
   }, []);
 
-  const joints = [J.shoulder, J.elbow, J.hand, J.hip, J.knee, J.ankle, J.toe];
 
   return (
     <>
@@ -230,7 +332,7 @@ export default function ScrollHero() {
             />
             <div
               ref={figRef}
-              className="absolute right-[4%] top-[12%] aspect-[260/360] h-[36%] lg:bottom-[11%] lg:left-[54%] lg:right-auto lg:top-auto lg:h-[56%]"
+              className="absolute bottom-[50%] right-[4%] aspect-[260/520] h-[37%] lg:bottom-[9%] lg:left-[54%] lg:right-auto lg:h-[70%]"
             >
               <svg
                 viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
@@ -243,7 +345,7 @@ export default function ScrollHero() {
                     drawRefs.current[0] = el;
                   }}
                   x1={MID_FOOT_X}
-                  y1="104"
+                  y1="-50"
                   x2={MID_FOOT_X}
                   y2="440"
                   pathLength={1}
@@ -256,7 +358,7 @@ export default function ScrollHero() {
                   ref={(el) => {
                     drawRefs.current[1] = el;
                   }}
-                  d={`M${MID_FOOT_X} 120 C 152 140, 176 160, 186 186`}
+                  d={BAR_PATH}
                   pathLength={1}
                   stroke={ACCENT}
                   strokeWidth="2"
@@ -266,24 +368,29 @@ export default function ScrollHero() {
                 />
 
                 {/* Plate on the bar */}
-                <circle cx="186" cy="186" r="44" fill="none" stroke="#ededed" strokeOpacity="0.4" strokeWidth="1.5" />
+                <circle ref={plateRef} cx={P0.bar[0]} cy={P0.bar[1]} r={PLATE_R} fill="none" stroke="#ededed" strokeOpacity="0.4" strokeWidth="1.5" />
 
                 {/* Skeleton */}
                 <g stroke="#ededed" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="round" fill="none">
-                  <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.head[0] - 12} y2={J.head[1] + 16} />
-                  <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.hip[0]} y2={J.hip[1]} />
-                  <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.elbow[0]} y2={J.elbow[1]} />
-                  <line x1={J.elbow[0]} y1={J.elbow[1]} x2={J.hand[0]} y2={J.hand[1]} />
-                  <line x1={J.hip[0]} y1={J.hip[1]} x2={J.knee[0]} y2={J.knee[1]} />
-                  <line x1={J.knee[0]} y1={J.knee[1]} x2={J.ankle[0]} y2={J.ankle[1]} />
-                  <line x1={J.ankle[0]} y1={J.ankle[1]} x2={J.toe[0]} y2={J.toe[1]} />
+                  {BONES.map(([u, v], i) => (
+                    <line
+                      key={i}
+                      ref={(el) => {
+                        boneRefs.current[i] = el;
+                      }}
+                      x1={u[0]}
+                      y1={u[1]}
+                      x2={v[0]}
+                      y2={v[1]}
+                    />
+                  ))}
                 </g>
-                <circle cx={J.head[0]} cy={J.head[1]} r="20" fill="none" stroke="#ededed" strokeWidth="3" strokeOpacity="0.9" />
+                <circle ref={headCircleRef} cx={P0.head[0]} cy={P0.head[1]} r={HEAD_R} fill="none" stroke="#ededed" strokeWidth="3" strokeOpacity="0.9" />
 
                 {/* Knee angle: thigh to shin */}
                 <path
                   ref={arcRef}
-                  d="M160.3 313.9 A 28 28 0 0 0 174.2 342.3"
+                  d="M0 0"
                   pathLength={1}
                   stroke={ACCENT}
                   strokeWidth="2"
@@ -304,8 +411,18 @@ export default function ScrollHero() {
                 </text>
 
                 <g ref={jointsRef} style={{ opacity: 0 }}>
-                  {joints.map(([cx, cy]) => (
-                    <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill={ACCENT} stroke="#0f0f10" strokeWidth="2" />
+                  {JOINTS.map(([cx, cy], i) => (
+                    <circle
+                      key={i}
+                      ref={(el) => {
+                        jointDotRefs.current[i] = el;
+                      }}
+                      cx={cx}
+                      cy={cy}
+                      r="5" fill={ACCENT}
+                      stroke="#0f0f10"
+                      strokeWidth="2"
+                    />
                   ))}
                 </g>
               </svg>
@@ -529,3 +646,18 @@ function JointRow({
     </li>
   );
 }
+
+// Initial render values (the bottom pose); the scroll handler takes over from the first frame
+const P0 = pose(1);
+const BONES = [
+  [P0.shoulder, neckEnd(P0.shoulder, P0.head)],
+  [P0.shoulder, P0.hip],
+  [P0.shoulder, P0.elbow],
+  [P0.elbow, P0.hand],
+  [P0.hip, P0.knee],
+  [P0.knee, P0.ankle],
+  [P0.ankle, P0.toe],
+];
+const JOINTS = [P0.shoulder, P0.elbow, P0.hand, P0.hip, P0.knee, P0.ankle, P0.toe];
+const BAR_TOP = pose(0).bar;
+const BAR_PATH = `M${BAR_TOP[0]} ${BAR_TOP[1]} C ${BAR_TOP[0]} ${BAR_TOP[1] + 80}, ${P0.bar[0] - 14} ${P0.bar[1] - 70}, ${P0.bar[0]} ${P0.bar[1]}`;

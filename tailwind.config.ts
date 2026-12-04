@@ -40,10 +40,10 @@ const config: Config = {
           50: '#f7fde4',
           100: '#ecfbc0',
           200: '#dcf78a',
-          300: '#d2f468',
-          400: '#cbf257',
-          500: '#c4f04a',
-          600: '#b5e03a',
+          300: '#dcff7a',
+          400: '#d2ff4d',
+          500: '#c6ff1a',
+          600: '#a9e612',
           700: '#9bc42c',
           800: '#526b14',
           900: '#35460e',
@@ -52,7 +52,7 @@ const config: Config = {
         // Landing page aliases: page graphite, chalk text, the lime accent
         night: '#141415',
         chalk: '#ededed',
-        signal: '#c4f04a',
+        signal: '#c6ff1a',
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
