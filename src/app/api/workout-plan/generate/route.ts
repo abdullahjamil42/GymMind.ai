@@ -6,6 +6,7 @@ import { User, WorkoutPlanModel } from '@/lib/db/schemas';
 import { generateWorkoutPlan } from '@/lib/ai/workout-generator';
 import { createHash } from 'crypto';
 import { chooseDays, isDateKey, localDateKey, remainingDays, weekKeyOf } from '@/lib/plan-week';
+import { withProfileFallback } from '@/lib/profile-sync';
 import { UserProfile, FitnessGoal, ExperienceLevel, TrainingLocation, DayOfWeek, Gender } from '@/types';
 
 // Self-hosted models answer slowly; allow the function to wait
@@ -44,13 +45,14 @@ export async function POST(request: NextRequest) {
     await connectToDatabase();
 
     // Get user profile
-    const user = await User.findOne({ email: session.user.email });
-    if (!user) {
+    const userDoc = await User.findOne({ email: session.user.email });
+    if (!userDoc) {
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       );
     }
+    const user: any = await withProfileFallback(userDoc.toObject());
 
     // Check if onboarding is complete
     if (!user.isOnboardingComplete) {
@@ -145,13 +147,15 @@ export async function GET(request: NextRequest) {
     await connectToDatabase();
 
     // Get user
-    const user = await User.findOne({ email: session.user.email });
-    if (!user) {
+    const userDoc = await User.findOne({ email: session.user.email });
+    if (!userDoc) {
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       );
     }
+
+    const user: any = await withProfileFallback(userDoc.toObject());
 
     // Get active workout plan
     const workoutPlan = await WorkoutPlanModel.findOne({

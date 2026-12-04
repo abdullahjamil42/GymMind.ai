@@ -9,6 +9,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/auth-options';
 import { connectToDatabase } from '@/lib/db/connection';
 import mongoose from 'mongoose';
+import { User } from '@/lib/db/schemas';
+import { normalizeGoal, normalizeLevel } from '@/lib/profile-sync';
 
 // ==========================================
 // User Profile Schema
@@ -172,6 +174,18 @@ export async function PUT(request: NextRequest) {
       { $set: updateData },
       { new: true, upsert: true }
     );
+
+    // Keep the main user record in step: the plan and the coach read from it
+    const sync: Record<string, unknown> = {};
+    if (height) sync.height = height;
+    if (weight) sync.weight = weight;
+    const g = normalizeGoal(fitnessGoal);
+    if (g) sync.fitnessGoal = g;
+    const l = normalizeLevel(experienceLevel);
+    if (l) sync.experienceLevel = l;
+    if (Object.keys(sync).length > 0) {
+      await User.updateOne({ _id: session.user.id }, { $set: sync });
+    }
 
     return NextResponse.json({
       success: true,

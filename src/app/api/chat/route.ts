@@ -9,6 +9,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/auth-options';
 import { connectToDatabase } from '@/lib/db/connection';
 import { User, ChatMessageModel, WorkoutPlanModel } from '@/lib/db/schemas';
+import { withProfileFallback } from '@/lib/profile-sync';
 import { generateLLMResponse, LLMMessage } from '@/lib/ai/llm-client';
 
 // A model on your own server is slow on long answers; let Vercel wait for it
@@ -164,10 +165,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch user profile
-    const user = await User.findById(session.user.id).lean();
-    if (!user) {
+    const userRecord = await User.findById(session.user.id).lean();
+    if (!userRecord) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+    const user: any = await withProfileFallback(userRecord as any);
 
     // Fetch active workout plan
     const workoutPlan = await WorkoutPlanModel.findOne({
