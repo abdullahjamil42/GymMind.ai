@@ -116,8 +116,9 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error generating workout plan:', error);
+    const detail = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: 'Failed to generate workout plan' },
+      { error: `Failed to generate workout plan: ${detail}`.slice(0, 300) },
       { status: 500 }
     );
   }

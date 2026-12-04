@@ -99,7 +99,7 @@ export async function generateWorkoutPlan(
     return parsed;
   } catch (error) {
     console.error('Error generating workout plan:', error);
-    throw new Error('Failed to generate workout plan. Please try again.');
+    throw new Error(error instanceof Error ? error.message : 'Failed to generate workout plan. Please try again.');
   }
 }
 
