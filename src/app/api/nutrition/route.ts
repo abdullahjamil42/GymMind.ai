@@ -122,8 +122,18 @@ async function parseFoodsWithAI(mealDescription: string): Promise<FoodItem[]> {
     }
 
     // Parse the JSON response
-    const parsed = JSON.parse(cleanResponse);
-    return parsed.foods || [];
+    const parsed = JSON.parse(cleanResponse.slice(cleanResponse.indexOf('{'), cleanResponse.lastIndexOf('}') + 1));
+    const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    // The model returns macros flat on each food; accept a nested `macros` object too
+    return ((parsed.foods || []) as any[]).map((f) => {
+      const m = f.macros || f;
+      return {
+        name: String(f.name || 'food'),
+        quantity: String(f.quantity || '1 serving'),
+        calories: num(f.calories),
+        macros: { protein: num(m.protein), carbs: num(m.carbs), fat: num(m.fat), fiber: num(m.fiber) },
+      } as FoodItem;
+    });
   } catch (error) {
     console.error('AI food parsing failed:', error);
     
