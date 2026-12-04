@@ -11,6 +11,8 @@ import { UserProfile, FitnessGoal, ExperienceLevel, TrainingLocation, DayOfWeek,
 // Self-hosted models answer slowly; allow the function to wait
 export const maxDuration = 60;
 
+const GOALS: (string | undefined)[] = ['lose-weight', 'build-muscle', 'gain-strength', 'improve-endurance', 'maintain-fitness', 'general-health'];
+
 /** A fingerprint of the profile fields the plan is built from */
 function profileHash(user: any): string {
   return createHash('sha1')
@@ -63,7 +65,7 @@ export async function POST(request: NextRequest) {
       gender: user.gender as Gender | undefined,
       height: user.height,
       weight: user.weight,
-      fitnessGoal: user.fitnessGoal as FitnessGoal | undefined,
+      fitnessGoal: (GOALS.includes(user.fitnessGoal) ? user.fitnessGoal : 'general-health') as FitnessGoal,
       experienceLevel: user.experienceLevel as ExperienceLevel | undefined,
       trainingLocation: user.trainingLocation as TrainingLocation | undefined,
       availableDays: user.availableDays as DayOfWeek[] | undefined,
@@ -86,7 +88,7 @@ export async function POST(request: NextRequest) {
     // Save workout plan to database
     const workoutPlan = new WorkoutPlanModel({
       userId: user._id,
-      goal: user.fitnessGoal,
+      goal: GOALS.includes(user.fitnessGoal) ? user.fitnessGoal : undefined,
       weeklyPlan: generatedPlan.weeklyPlan,
       aiExplanation: generatedPlan.explanation,
       isActive: true,
