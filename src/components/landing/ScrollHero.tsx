@@ -8,13 +8,16 @@ import Logo from '@/components/Logo';
 
 /**
  * Landing hero as one pinned scroll story. A single progress value p (0 to 1) drives everything:
- *   0.00-0.26  camera pushes in on the lifter, the viewfinder locks on
+ *   0.00-0.26  camera pushes in on the lifter, the near plane slides past faster than the far one
  *   0.26-0.50  the form check measures: mid-foot line, bar path, joints, knee angle counting to 69°
  *   0.50-0.72  the knee tag grows into the result card
  *   0.78-0.97  the viewfinder closes on the knee joint, becomes the logo mark and settles where the
  *              next section starts (match cut)
- * Only transform and opacity animate. With reduced motion the hero is static, shown fully measured.
+ * Three planes (gym far, lifter middle, bench near), one light from the upper right.
+ * With reduced motion the hero is static, shown fully measured.
  */
+
+export const ACCENT = '#c4f04a';
 
 // Pose geometry in SVG units (lifter facing right). Angles in the card are computed from these points.
 const J = {
@@ -43,6 +46,7 @@ export default function ScrollHero() {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
+  const nearRef = useRef<HTMLDivElement>(null);
   const figRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -100,10 +104,14 @@ export default function ScrollHero() {
       const ox = fx + fig.offsetWidth / 2;
       const oy = fy + fig.offsetHeight / 2;
 
-      // Camera push
+      // Camera push. The near plane moves faster than the far one, which is what sells the depth.
       const s = 1 + (desktop ? 0.2 : 0.14) * a;
       scene.style.transformOrigin = `${ox}px ${oy}px`;
       scene.style.transform = `scale(${s})`;
+      if (nearRef.current) {
+        nearRef.current.style.transform = `translate(${40 * a}px, ${70 * a}px) scale(${1 + 0.35 * a})`;
+        nearRef.current.style.opacity = String(1 - d1);
+      }
       const T = ([x, y]: number[]) => [ox + (x - ox) * s, oy + (y - oy) * s];
 
       // Viewfinder: loose around the lifter, locks on, closes on the knee, settles as the mark
@@ -157,13 +165,16 @@ export default function ScrollHero() {
         tagRef.current.style.opacity = String(arc * (1 - c));
       }
 
+      // The headline steps back as the measuring starts, so the lifter owns the frame
+      head.style.transform = `translateY(${-24 * b}px)`;
+      head.style.opacity = String(1 - 0.75 * c - 0.25 * d1);
+
       // Result card grows out of the knee tag
       const cw = card.offsetWidth;
       const ch = card.offsetHeight;
       let cx: number;
       let cy: number;
       if (desktop) {
-        // Right of the knee, where the angle tag sat
         cx = Math.min(knee[0] + 40, W - 32 - cw);
         cy = Math.min(Math.max(80, knee[1] - ch * 0.3), H - 32 - ch);
       } else {
@@ -206,8 +217,8 @@ export default function ScrollHero() {
   return (
     <>
       <div ref={rootRef} className="relative h-[400svh]">
-        <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden bg-gray-900">
-          {/* Scene: the gym floor and the lifter, pushed in as one camera */}
+        <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden bg-night">
+          {/* Far plane and middle plane: the gym and the lifter, pushed in as one camera */}
           <div ref={sceneRef} className="absolute inset-0 will-change-transform">
             <Image
               src="/gym-floor.webp"
@@ -221,7 +232,11 @@ export default function ScrollHero() {
               ref={figRef}
               className="absolute right-[4%] top-[12%] aspect-[260/360] h-[36%] lg:bottom-[11%] lg:left-[54%] lg:right-auto lg:top-auto lg:h-[56%]"
             >
-              <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="h-full w-full overflow-visible" aria-hidden="true">
+              <svg
+                viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
+                className="h-full w-full overflow-visible"
+                aria-hidden="true"
+              >
                 {/* Mid-foot reference and the bar path drifting ahead of it */}
                 <line
                   ref={(el) => {
@@ -233,7 +248,7 @@ export default function ScrollHero() {
                   y2="440"
                   pathLength={1}
                   stroke="#ededed"
-                  strokeOpacity="0.4"
+                  strokeOpacity="0.45"
                   strokeDasharray="1"
                   strokeDashoffset="1"
                 />
@@ -243,18 +258,18 @@ export default function ScrollHero() {
                   }}
                   d={`M${MID_FOOT_X} 120 C 152 140, 176 160, 186 186`}
                   pathLength={1}
-                  stroke="#c4f04a"
-                  strokeWidth="1.5"
+                  stroke={ACCENT}
+                  strokeWidth="2"
                   fill="none"
                   strokeDasharray="1"
                   strokeDashoffset="1"
                 />
 
                 {/* Plate on the bar */}
-                <circle cx="186" cy="186" r="44" fill="none" stroke="#ededed" strokeOpacity="0.35" strokeWidth="1.5" />
+                <circle cx="186" cy="186" r="44" fill="none" stroke="#ededed" strokeOpacity="0.4" strokeWidth="1.5" />
 
                 {/* Skeleton */}
-                <g stroke="#ededed" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" fill="none">
+                <g stroke="#ededed" strokeWidth="3" strokeOpacity="0.9" strokeLinecap="round" fill="none">
                   <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.head[0] - 12} y2={J.head[1] + 16} />
                   <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.hip[0]} y2={J.hip[1]} />
                   <line x1={J.shoulder[0]} y1={J.shoulder[1]} x2={J.elbow[0]} y2={J.elbow[1]} />
@@ -263,15 +278,15 @@ export default function ScrollHero() {
                   <line x1={J.knee[0]} y1={J.knee[1]} x2={J.ankle[0]} y2={J.ankle[1]} />
                   <line x1={J.ankle[0]} y1={J.ankle[1]} x2={J.toe[0]} y2={J.toe[1]} />
                 </g>
-                <circle cx={J.head[0]} cy={J.head[1]} r="20" fill="none" stroke="#ededed" strokeOpacity="0.9" strokeWidth="3" />
+                <circle cx={J.head[0]} cy={J.head[1]} r="20" fill="none" stroke="#ededed" strokeWidth="3" strokeOpacity="0.9" />
 
                 {/* Knee angle: thigh to shin */}
                 <path
                   ref={arcRef}
                   d="M160.3 313.9 A 28 28 0 0 0 174.2 342.3"
                   pathLength={1}
-                  stroke="#c4f04a"
-                  strokeWidth="1.5"
+                  stroke={ACCENT}
+                  strokeWidth="2"
                   fill="none"
                   strokeDasharray="1"
                   strokeDashoffset="1"
@@ -280,8 +295,8 @@ export default function ScrollHero() {
                   ref={tagRef}
                   x="198"
                   y="352"
-                  fill="#c4f04a"
-                  fontSize="15"
+                  fill={ACCENT}
+                  fontSize="16"
                   fontFamily="var(--font-mono)"
                   style={{ opacity: 0 }}
                 >
@@ -290,11 +305,26 @@ export default function ScrollHero() {
 
                 <g ref={jointsRef} style={{ opacity: 0 }}>
                   {joints.map(([cx, cy]) => (
-                    <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill="#c4f04a" stroke="#0f0f10" strokeWidth="2" />
+                    <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill={ACCENT} stroke="#0f0f10" strokeWidth="2" />
                   ))}
                 </g>
               </svg>
             </div>
+          </div>
+
+          {/* Near plane: the end of a bench, out of focus, sliding past the lens */}
+          <div
+            ref={nearRef}
+            className="pointer-events-none absolute -bottom-[6%] -right-[6%] hidden aspect-[11/9] w-[34vw] origin-bottom-right will-change-transform sm:block"
+            aria-hidden="true"
+          >
+            <Image
+              src="/gym-near.webp"
+              alt=""
+              fill
+              sizes="34vw"
+              className="object-cover [mask-image:radial-gradient(ellipse_at_100%_100%,black_35%,transparent_72%)]"
+            />
           </div>
 
           {/* Light falls from the upper right; the floor and the left side stay dark for the type */}
@@ -306,11 +336,11 @@ export default function ScrollHero() {
             className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_right,rgba(20,20,21,0.72)_0%,rgba(20,20,21,0)_58%)] lg:block"
             aria-hidden="true"
           />
-          <div ref={dimRef} className="pointer-events-none absolute inset-0 bg-gray-900 opacity-0" aria-hidden="true" />
+          <div ref={dimRef} className="pointer-events-none absolute inset-0 bg-night opacity-0" aria-hidden="true" />
 
           {/* Navigation */}
           <nav className="container-wrapper absolute inset-x-0 top-0 z-30 flex h-16 items-center justify-between">
-            <Logo />
+            <Logo accent={ACCENT} />
             <div className="flex items-center gap-2">
               <Link href="/login" className="btn-ghost">
                 Log in
@@ -321,25 +351,27 @@ export default function ScrollHero() {
             </div>
           </nav>
 
-          {/* Headline: bottom left, on the dark floor */}
+          {/* Headline: huge, bottom left, on the dark floor */}
           <div className="container-wrapper absolute inset-x-0 bottom-0 z-10 pb-28 lg:pb-32">
-            <div ref={headRef} className="animate-slide-up max-w-[46rem]">
-              <h1 className="text-[44px] font-medium leading-[1.02] tracking-[-0.02em] sm:text-[64px] sm:tracking-[-0.03em] lg:text-[88px] lg:tracking-[-0.04em]">
-                Train with a plan,
-                <br />
-                not a guess
-              </h1>
-              <p className="mt-6 max-w-[34rem] text-base leading-[1.6] text-gray-300 sm:text-lg">
-                GymMind builds your weekly plan from your goal and equipment, logs meals from a plain sentence and
-                answers training questions. Form check from your own videos is in beta.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/signup" className="btn-primary h-12 px-6 text-[15px]">
-                  Start free <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                </Link>
-                <Link href="#features" className="btn-secondary h-12 px-6 text-[15px]">
-                  See what it does
-                </Link>
+            <div ref={headRef} className="max-w-[60rem] will-change-transform">
+              <div className="animate-slide-up">
+                <h1 className="text-[44px] font-medium leading-[1.02] tracking-[-0.02em] sm:text-[64px] sm:tracking-[-0.03em] lg:text-[88px] lg:tracking-[-0.04em]">
+                  Train with a plan,
+                  <br />
+                  not a guess
+                </h1>
+                <p className="mt-6 max-w-[34rem] text-base leading-[1.6] text-gray-300 sm:text-lg">
+                  GymMind builds your weekly plan from your goal and equipment, logs meals from a plain sentence and
+                  answers training questions. Form check from your own videos is in beta.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link href="/signup" className="btn-primary h-12 px-6 text-[15px]">
+                    Start free <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                  </Link>
+                  <Link href="#features" className="btn-secondary h-12 px-6 text-[15px]">
+                    See what it does
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -350,7 +382,7 @@ export default function ScrollHero() {
             className="pointer-events-none absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 lg:bottom-8"
             aria-hidden="true"
           >
-            <span className="font-mono text-xs text-gray-400">Scroll</span>
+            <span className="font-mono text-xs text-gray-300">Scroll</span>
             <span className="relative block h-8 w-6">
               {[0, 1].map((i) => (
                 <svg
@@ -362,7 +394,7 @@ export default function ScrollHero() {
                   <path
                     d="M2 2l6 6 6-6"
                     fill="none"
-                    stroke={i === 1 ? '#c4f04a' : '#ededed'}
+                    stroke={i === 1 ? ACCENT : '#ededed'}
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -384,10 +416,11 @@ export default function ScrollHero() {
           {/* Viewfinder */}
           <div
             ref={labelRef}
-            className="pointer-events-none absolute left-0 top-0 z-20 whitespace-nowrap font-mono text-xs text-gray-300"
+            className="pointer-events-none absolute left-0 top-0 z-20 whitespace-nowrap font-mono text-xs text-gray-200"
             aria-hidden="true"
           >
-            squat_set2.mp4 <span className="text-gray-500">·</span> <span className="tabular-nums">rep 3 / 5</span>
+            <span className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-signal" />
+            squat_set2.mp4 <span className="text-gray-400">·</span> <span className="tabular-nums">rep 3 / 5</span>
           </div>
           {[0, 1, 2, 3].map((i) => (
             <div
@@ -395,14 +428,14 @@ export default function ScrollHero() {
               ref={(el) => {
                 cornerRefs.current[i] = el;
               }}
-              className={`pointer-events-none absolute left-0 top-0 z-20 h-4 w-4 border-primary-500 ${CORNER[i]}`}
+              className={`pointer-events-none absolute left-0 top-0 z-20 h-4 w-4 border-signal ${CORNER[i]}`}
               style={{ opacity: 0 }}
               aria-hidden="true"
             />
           ))}
           <div
             ref={dotRef}
-            className="pointer-events-none absolute left-0 top-0 z-20 h-2 w-2 rounded-full bg-gray-100"
+            className="pointer-events-none absolute left-0 top-0 z-20 h-2 w-2 rounded-full bg-chalk"
             style={{ opacity: 0 }}
             aria-hidden="true"
           />
@@ -410,23 +443,23 @@ export default function ScrollHero() {
       </div>
 
       {/* The mark the viewfinder became, and the numbers behind the product */}
-      <section className="relative">
+      <section className="relative bg-night">
         <div
           ref={markRef}
           className="pointer-events-none absolute left-1/2 top-[-84px] h-10 w-10 -translate-x-1/2"
           style={{ opacity: 0 }}
           aria-hidden="true"
         >
-          <span className={`absolute left-0 top-0 h-4 w-4 border-primary-500 ${CORNER[0]}`} />
-          <span className={`absolute right-0 top-0 h-4 w-4 border-primary-500 ${CORNER[1]}`} />
-          <span className={`absolute bottom-0 left-0 h-4 w-4 border-primary-500 ${CORNER[2]}`} />
-          <span className={`absolute bottom-0 right-0 h-4 w-4 border-primary-500 ${CORNER[3]}`} />
-          <span className="absolute left-4 top-4 h-2 w-2 rounded-full bg-gray-100" />
+          <span className={`absolute left-0 top-0 h-4 w-4 border-signal ${CORNER[0]}`} />
+          <span className={`absolute right-0 top-0 h-4 w-4 border-signal ${CORNER[1]}`} />
+          <span className={`absolute bottom-0 left-0 h-4 w-4 border-signal ${CORNER[2]}`} />
+          <span className={`absolute bottom-0 right-0 h-4 w-4 border-signal ${CORNER[3]}`} />
+          <span className="absolute left-4 top-4 h-2 w-2 rounded-full bg-chalk" />
         </div>
-        <div className="container-wrapper pb-20 pt-8 lg:pb-24">
+        <div className="container-wrapper pb-24 pt-8 lg:pb-32">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
             {SPECS.map((s) => (
-              <div key={s.label} className="flex flex-col-reverse justify-end border-t border-white/[0.08] pt-6">
+              <div key={s.label} className="flex flex-col-reverse justify-end border-t border-white/[0.1] pt-6">
                 <dt className="mt-3 text-sm text-gray-400">{s.label}</dt>
                 <dd className="font-mono text-[40px] font-medium leading-none tabular-nums text-gray-100">{s.value}</dd>
               </div>
@@ -438,7 +471,7 @@ export default function ScrollHero() {
   );
 }
 
-const CORNER = [
+export const CORNER = [
   'border-l-[1.5px] border-t-[1.5px]',
   'border-r-[1.5px] border-t-[1.5px]',
   'border-b-[1.5px] border-l-[1.5px]',
@@ -460,7 +493,7 @@ function ResultCard() {
         <span className="text-sm text-gray-300">Form score</span>
         <span className="font-mono text-[28px] font-medium leading-none tabular-nums text-primary-500">82</span>
       </div>
-      <ul className="mt-4 space-y-2 border-t border-white/[0.08] pt-4 font-mono text-xs tabular-nums">
+      <ul className="mt-4 space-y-2 border-t border-white/[0.1] pt-4 font-mono text-xs tabular-nums">
         <JointRow name="Knee" value="69°" range="60–90°" status="good" />
         <JointRow name="Hip" value="51°" range="45–80°" status="good" />
         <JointRow name="Torso lean" value="48°" range="30–45°" status="warning" />

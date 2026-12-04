@@ -49,6 +49,10 @@ const config: Config = {
           900: '#35460e',
           950: '#1d2707',
         },
+        // Landing page aliases: page graphite, chalk text, the lime accent
+        night: '#141415',
+        chalk: '#ededed',
+        signal: '#c4f04a',
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',

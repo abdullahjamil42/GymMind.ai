@@ -133,6 +133,12 @@
 }
 
 @layer utilities {
+  /* Landing display type: large Plex headlines */
+  .type-display {
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
   .text-balance {
     text-wrap: balance;
   }
