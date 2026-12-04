@@ -12,6 +12,7 @@ import {
   X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { localDateKey, remainingDays, weekKeyOf } from '@/lib/plan-week';
 
 interface Exercise {
   name: string;
@@ -37,6 +38,8 @@ interface WorkoutPlan {
   explanation: string;
   createdAt: string;
   goal?: string;
+  weekKey?: string;
+  profileChanged?: boolean;
 }
 
 const DAY_LABELS: Record<string, string> = {
@@ -61,6 +64,14 @@ export default function WorkoutPlanPage() {
   const [showExplanation, setShowExplanation] = useState(false);
   const [exerciseExplanation, setExerciseExplanation] = useState<{name: string; text: string} | null>(null);
   const [loadingExplanation, setLoadingExplanation] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [dayCount, setDayCount] = useState<number | null>(null);
+
+  const today = localDateKey();
+  const left = remainingDays(today);
+  const planIsCurrent = !!workoutPlan && workoutPlan.weekKey === weekKeyOf(today);
+  const activePlan = planIsCurrent ? workoutPlan : null;
+  const pickedCount = dayCount ?? Math.min(3, left.length);
 
   // Fetch current workout plan
   useEffect(() => {
@@ -96,6 +107,8 @@ export default function WorkoutPlanPage() {
       
       const response = await fetch('/api/workout-plan/generate', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days: pickedCount, today }),
       });
       
       const data = await response.json();
@@ -105,6 +118,7 @@ export default function WorkoutPlanPage() {
       }
       
       setWorkoutPlan(data.workoutPlan);
+      setChoosing(false);
       if (data.workoutPlan.weeklyPlan?.length > 0) {
         setExpandedDay(data.workoutPlan.weeklyPlan[0].day);
       }
@@ -161,14 +175,14 @@ export default function WorkoutPlanPage() {
         <div>
           <h1 className="page-title">Plan</h1>
           <p className="mt-2 text-sm text-gray-300">
-            {workoutPlan
-              ? `${workoutPlan.weeklyPlan.length} training days a week`
-              : 'Built from your goal, experience level and training days'}
+            {activePlan
+              ? `${activePlan.weeklyPlan.length} training ${activePlan.weeklyPlan.length === 1 ? 'day' : 'days'} this week`
+              : 'Built from your goal, experience level and the days left this week'}
           </p>
         </div>
-        {workoutPlan && (
+        {activePlan && !choosing && (
           <button
-            onClick={generateNewPlan}
+            onClick={() => setChoosing(true)}
             disabled={generating}
             className="btn-secondary"
           >
@@ -193,19 +207,63 @@ export default function WorkoutPlanPage() {
         </div>
       )}
 
-      {/* No plan */}
-      {!workoutPlan && !generating && (
+      {/* Choose how many days: new plan, new week, changed profile or a manual regenerate */}
+      {(!activePlan || choosing) && !generating && (
         <div className="card-base max-w-2xl">
-          <h2 className="text-lg font-medium text-gray-100">No plan yet</h2>
+          <h2 className="text-lg font-medium text-gray-100">
+            {!workoutPlan ? 'No plan yet' : activePlan ? 'Rebuild this week' : 'A new week has started'}
+          </h2>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-300">
-            GymMind builds a weekly plan from your fitness goal, experience level and the days you can train.
+            {left.length === 1
+              ? 'Only Sunday is left this week, so the plan will be one session.'
+              : `The plan runs from today (${DAY_LABELS[left[0]]}) to Sunday. You have ${left.length} days left this week. How many will you train?`}
           </p>
-          <button
-            onClick={generateNewPlan}
-            disabled={generating}
-            className="btn-primary mt-6"
-          >
-            Generate plan
+
+          {left.length > 1 && (
+            <div className="mt-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Training days this week">
+              {left.map((_, i) => {
+                const n = i + 1;
+                const on = n === pickedCount;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setDayCount(n)}
+                    className={cn(
+                      'h-11 w-11 rounded-[10px] border font-mono text-sm tabular-nums transition-colors duration-150 ease-out',
+                      on
+                        ? 'border-primary-500/60 bg-gray-700 text-primary-500'
+                        : 'border-white/[0.08] bg-gray-800 text-gray-200 hover:border-white/[0.16]'
+                    )}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-6 flex items-center gap-3">
+            <button onClick={generateNewPlan} disabled={generating} className="btn-primary">
+              {workoutPlan ? 'Build plan' : 'Generate plan'}
+            </button>
+            {choosing && (
+              <button onClick={() => setChoosing(false)} className="btn-ghost">
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Profile changed since the plan was made */}
+      {activePlan?.profileChanged && !choosing && !generating && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-500/30 bg-primary-500/[0.06] px-4 py-3 text-sm text-gray-200">
+          <span>Your profile has changed since this plan was built.</span>
+          <button onClick={() => setChoosing(true)} className="btn-secondary h-9">
+            Rebuild for this week
           </button>
         </div>
       )}
@@ -224,7 +282,7 @@ export default function WorkoutPlanPage() {
       )}
 
       {/* Plan */}
-      {workoutPlan && !generating && (
+      {activePlan && !generating && !choosing && (
         <div className="space-y-6">
           {/* Week overview */}
           <section className="card-base">
@@ -232,7 +290,7 @@ export default function WorkoutPlanPage() {
               <div>
                 <h2 className="text-base font-medium text-gray-100">Week</h2>
                 <p className="text-meta mt-1">
-                  {workoutPlan.weeklyPlan.length} of 7 days
+                  {activePlan.weeklyPlan.length} of 7 days
                 </p>
               </div>
               <button
@@ -244,15 +302,15 @@ export default function WorkoutPlanPage() {
               </button>
             </div>
 
-            {showExplanation && workoutPlan.explanation && (
+            {showExplanation && activePlan.explanation && (
               <div className="surface-raised mb-5 p-4">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{workoutPlan.explanation}</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{activePlan.explanation}</p>
               </div>
             )}
 
             <div className="grid grid-cols-7 gap-2">
               {WEEK.map((day) => {
-                const workoutDay = workoutPlan.weeklyPlan.find(d => d.day === day);
+                const workoutDay = activePlan.weeklyPlan.find(d => d.day === day);
                 const selected = expandedDay === day;
                 return (
                   <button
@@ -287,7 +345,7 @@ export default function WorkoutPlanPage() {
 
           {/* Days */}
           <div className="space-y-3">
-            {workoutPlan.weeklyPlan.map((day) => {
+            {activePlan.weeklyPlan.map((day) => {
               const open = expandedDay === day.day;
               return (
                 <section

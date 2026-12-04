@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import Logo from '@/components/Logo';
+import AuthLink from '@/components/landing/AuthLink';
+import { useSession } from 'next-auth/react';
 
 /**
  * Landing hero as one pinned scroll story. A single progress value p (0 to 1) drives everything:
@@ -77,6 +79,8 @@ const MARK = 20; // half size of the final mark, matches the 40px mark in the ne
 const ARM = 16; // bracket arm length
 
 export default function ScrollHero() {
+  const { status: authStatus } = useSession();
+  const signedIn = authStatus === 'authenticated';
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -459,12 +463,20 @@ export default function ScrollHero() {
           <nav className="container-wrapper absolute inset-x-0 top-0 z-30 flex h-16 items-center justify-between">
             <Logo accent={ACCENT} />
             <div className="flex items-center gap-2">
-              <Link href="/login" className="btn-ghost">
-                Log in
-              </Link>
-              <Link href="/signup" className="btn-primary h-9 px-4">
-                Get started
-              </Link>
+              {signedIn ? (
+                <Link href="/dashboard" className="btn-primary h-9 px-4">
+                  Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" className="btn-ghost">
+                    Log in
+                  </Link>
+                  <Link href="/signup" className="btn-primary h-9 px-4">
+                    Get started
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
 
@@ -482,9 +494,11 @@ export default function ScrollHero() {
                   answers training questions. Form check from your own videos is in beta.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Link href="/signup" className="btn-primary h-12 px-6 text-[15px]">
-                    Start free <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                  </Link>
+                  <AuthLink
+                    className="btn-primary h-12 px-6 text-[15px]"
+                    guest={{ href: '/signup', children: <>Start free <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></> }}
+                    member={{ href: '/dashboard', children: <>Open dashboard <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></> }}
+                  />
                   <Link href="#features" className="btn-secondary h-12 px-6 text-[15px]">
                     See what it does
                   </Link>

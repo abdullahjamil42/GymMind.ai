@@ -4,10 +4,24 @@ import { authOptions } from '@/lib/auth/auth-options';
 import { connectToDatabase } from '@/lib/db/connection';
 import { User, WorkoutPlanModel } from '@/lib/db/schemas';
 import { generateWorkoutPlan } from '@/lib/ai/workout-generator';
+import { createHash } from 'crypto';
+import { chooseDays, isDateKey, localDateKey, remainingDays, weekKeyOf } from '@/lib/plan-week';
 import { UserProfile, FitnessGoal, ExperienceLevel, TrainingLocation, DayOfWeek, Gender } from '@/types';
 
 // Self-hosted models answer slowly; allow the function to wait
 export const maxDuration = 60;
+
+/** A fingerprint of the profile fields the plan is built from */
+function profileHash(user: any): string {
+  return createHash('sha1')
+    .update(
+      JSON.stringify([
+        user.gender, user.height, user.weight, user.fitnessGoal, user.experienceLevel,
+        user.trainingLocation, [...(user.availableDays || [])].sort(), [...(user.injuries || [])].sort(),
+      ])
+    )
+    .digest('hex');
+}
 
 /**
  * POST /api/workout-plan/generate
@@ -58,8 +72,16 @@ export async function POST(request: NextRequest) {
       tdee: user.tdee,
     };
 
+    // The plan covers today to the end of this week (Sunday), never into next Monday
+    const body = await request.json().catch(() => ({}));
+    const today = isDateKey(body?.today) ? body.today : localDateKey();
+    const remaining = remainingDays(today);
+    const requested = Number.isFinite(Number(body?.days)) ? Math.round(Number(body.days)) : remaining.length;
+    const count = Math.max(1, Math.min(requested, remaining.length));
+    const days = chooseDays(remaining, count, user.availableDays || []);
+
     // Generate workout plan using AI
-    const generatedPlan = await generateWorkoutPlan(userProfile);
+    const generatedPlan = await generateWorkoutPlan(userProfile, days);
 
     // Save workout plan to database
     const workoutPlan = new WorkoutPlanModel({
@@ -69,6 +91,8 @@ export async function POST(request: NextRequest) {
       aiExplanation: generatedPlan.explanation,
       isActive: true,
       startDate: new Date(),
+      weekKey: weekKeyOf(today),
+      profileHash: profileHash(user),
     });
 
     await workoutPlan.save();
@@ -86,6 +110,8 @@ export async function POST(request: NextRequest) {
         weeklyPlan: generatedPlan.weeklyPlan,
         explanation: generatedPlan.explanation,
         createdAt: workoutPlan.createdAt,
+        weekKey: workoutPlan.weekKey,
+        profileChanged: false,
       },
     });
   } catch (error) {
@@ -145,6 +171,8 @@ export async function GET(request: NextRequest) {
         explanation: workoutPlan.aiExplanation,
         createdAt: workoutPlan.createdAt,
         goal: workoutPlan.goal,
+        weekKey: workoutPlan.weekKey || weekKeyOf(localDateKey(new Date(workoutPlan.createdAt))),
+        profileChanged: !!workoutPlan.profileHash && workoutPlan.profileHash !== profileHash(user),
       },
     });
   } catch (error) {

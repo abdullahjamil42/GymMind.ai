@@ -43,10 +43,11 @@ export interface GeneratedExercise {
  * Generate a personalized workout plan using AI
  */
 export async function generateWorkoutPlan(
-  userProfile: Partial<UserProfile>
+  userProfile: Partial<UserProfile>,
+  days?: string[]
 ): Promise<GeneratedWorkoutPlan> {
   const systemPrompt = SYSTEM_PROMPTS.WORKOUT_PLANNER;
-  const userPrompt = buildWorkoutPlanPrompt(userProfile);
+  const userPrompt = buildWorkoutPlanPrompt(userProfile, days);
 
   const messages: LLMMessage[] = [
     { role: 'system', content: systemPrompt },
@@ -72,9 +73,15 @@ export async function generateWorkoutPlan(
       throw new Error('Invalid workout plan structure');
     }
 
+    // When the days are fixed, keep exactly those, in order
+    if (days?.length) {
+      parsed.weeklyPlan = parsed.weeklyPlan.slice(0, days.length);
+      if (parsed.weeklyPlan.length < days.length) throw new Error('Plan has too few days');
+    }
+
     // Ensure all days have required fields
-    parsed.weeklyPlan = parsed.weeklyPlan.map((day) => ({
-      day: day.day,
+    parsed.weeklyPlan = parsed.weeklyPlan.map((day, i) => ({
+      day: (days?.[i] ?? day.day) as DayOfWeek,
       name: day.name || 'Workout',
       focus: day.focus || [],
       exercises: (day.exercises || []).map((ex, idx) => ({

@@ -136,13 +136,16 @@ function formatGoal(goal: FitnessGoal): string {
 // Workout Plan Prompts
 // ==========================================
 
-export function buildWorkoutPlanPrompt(profile: Partial<UserProfile>): string {
+export function buildWorkoutPlanPrompt(profile: Partial<UserProfile>, days?: string[]): string {
   const userContext = buildUserContext(profile);
-  const daysCount = profile.availableDays?.length || 3;
+  const daysCount = days?.length || profile.availableDays?.length || 3;
+  const dayRule = days?.length
+    ? `\nThe plan covers only the rest of this week. Use exactly these days, in this order, with these exact day values: ${days.join(', ')}. Do not add any other day.`
+    : '';
 
   return `${userContext}
 
-Generate a ${daysCount}-day weekly workout plan for this user.
+Generate a ${daysCount}-day workout plan for this user.${dayRule}
 
 Requirements:
 1. Match the user's fitness goal and experience level

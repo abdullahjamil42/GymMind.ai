@@ -1,11 +1,11 @@
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import Logo from '@/components/Logo';
 import ScrollHero, { ACCENT } from '@/components/landing/ScrollHero';
 import FeaturePan from '@/components/landing/FeaturePan';
 import Steps from '@/components/landing/Steps';
+import AuthLink from '@/components/landing/AuthLink';
 
 export default function LandingPage() {
   return (
@@ -67,9 +67,11 @@ export default function LandingPage() {
             <p className="max-w-md text-base leading-[1.6] text-gray-200 sm:text-lg">
               Make a profile and get your first training week.
             </p>
-            <Link href="/signup" className="btn-primary h-14 px-7 text-base">
-              Create your profile <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </Link>
+            <AuthLink
+              className="btn-primary h-14 px-7 text-base"
+              guest={{ href: '/signup', children: <>Create your profile <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></> }}
+              member={{ href: '/dashboard', children: <>Open your dashboard <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></> }}
+            />
           </div>
         </div>
       </section>

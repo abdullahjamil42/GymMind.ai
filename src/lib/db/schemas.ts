@@ -113,6 +113,8 @@ export interface IWorkoutPlan extends Document {
   startDate: Date;
   endDate: Date;
   weekNumber: number;
+  weekKey?: string;
+  profileHash?: string;
   goal?: string;
   weeklyPlan: unknown[];
   days: unknown[];
@@ -152,6 +154,8 @@ const WorkoutPlanSchema = new Schema(
     startDate: { type: Date, default: Date.now },
     endDate: Date,
     weekNumber: { type: Number, default: 1 },
+    weekKey: String,
+    profileHash: String,
     goal: {
       type: String,
       enum: [
