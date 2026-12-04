@@ -11,7 +11,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 // Types
 // ==========================================
 
-export type LLMProvider = 'openai' | 'gemini' | 'anthropic';
+export type LLMProvider = 'openai' | 'gemini' | 'anthropic' | 'local';
 
 export interface LLMConfig {
   provider: LLMProvider;
@@ -61,6 +61,23 @@ export function getOpenAIClient(): OpenAI {
 }
 
 // ==========================================
+// Local Client (any OpenAI-compatible server: Ollama, LM Studio, llama.cpp)
+// ==========================================
+
+let localClient: OpenAI | null = null;
+
+export function getLocalClient(): OpenAI {
+  if (!localClient) {
+    localClient = new OpenAI({
+      baseURL: process.env.LOCAL_LLM_BASE_URL || 'http://localhost:11434/v1',
+      // Local servers ignore the key, but the SDK requires one
+      apiKey: process.env.LOCAL_LLM_API_KEY || 'local',
+    });
+  }
+  return localClient;
+}
+
+// ==========================================
 // Gemini Client
 // ==========================================
 
@@ -91,6 +108,8 @@ export async function generateLLMResponse(
       return generateOpenAIResponse(messages, finalConfig);
     case 'gemini':
       return generateGeminiResponse(messages, finalConfig);
+    case 'local':
+      return generateLocalResponse(messages, finalConfig);
     default:
       throw new Error(`Unsupported LLM provider: ${finalConfig.provider}`);
   }
@@ -123,6 +142,41 @@ async function generateOpenAIResponse(
     content,
     tokensUsed,
     provider: 'openai',
+  };
+}
+
+// ==========================================
+// Local Implementation
+// ==========================================
+
+async function generateLocalResponse(
+  messages: LLMMessage[],
+  config: LLMConfig
+): Promise<LLMResponse> {
+  const client = getLocalClient();
+  const model = process.env.LOCAL_LLM_MODEL || 'qwen2.5:1.5b';
+
+  let response;
+  try {
+    response = await client.chat.completions.create({
+      model,
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      max_tokens: config.maxTokens,
+      temperature: config.temperature,
+    });
+  } catch (err) {
+    const base = process.env.LOCAL_LLM_BASE_URL || 'http://localhost:11434/v1';
+    throw new Error(
+      `Local LLM request failed (${base}, model "${model}"). Is the server running and the model pulled? ${
+        err instanceof Error ? err.message : ''
+      }`
+    );
+  }
+
+  return {
+    content: response.choices[0]?.message?.content || '',
+    tokensUsed: response.usage?.total_tokens || 0,
+    provider: 'local',
   };
 }
 
