@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fonts: IBM Plex Sans + IBM Plex Mono, loaded via next/font/google in src/fonts/fonts.ts */
+/* Fonts: IBM Plex Sans + IBM Plex Mono, self-hosted via next/font/local in src/fonts/fonts.ts */
 /* Design direction (unslop): exact, direct, a bit gritty. The gym floor at night: graphite surfaces,
    chalk-lime accent used rarely, viewfinder corner brackets as the one signature detail. */
 
