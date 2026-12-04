@@ -60,7 +60,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-gray-900">
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.08] bg-gray-950 px-4 lg:hidden">
-        <Logo href="/dashboard" />
+        <Logo href="/" />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -79,7 +79,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <div className="flex h-16 items-center px-5">
-          <Logo href="/dashboard" />
+          <Logo href="/" />
         </div>
         <SidebarNav pathname={pathname ?? ''} onNavigate={() => setOpen(false)} />
         <AccountRow />
