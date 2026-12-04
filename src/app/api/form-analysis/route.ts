@@ -41,8 +41,8 @@ interface FormAnalysisResult {
 
 const EXERCISE_ANGLE_STANDARDS: Record<string, Record<string, { min: number; max: number; critical?: boolean }>> = {
   squat: {
-    kneeFlexion: { min: 80, max: 100, critical: true },
-    hipFlexion: { min: 75, max: 95 },
+    kneeFlexion: { min: 35, max: 100, critical: true }, // 100 or less = at least parallel; deeper is fine
+    hipFlexion: { min: 25, max: 95 },
     ankleFlexion: { min: 25, max: 40 },
     torsoAngle: { min: 45, max: 75 },
     kneeAlignment: { min: -10, max: 10 }, // Knee tracking over toes
