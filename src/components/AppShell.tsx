@@ -1,5 +1,6 @@
 'use client';
 
+import { clearFetchCache } from '@/lib/client/fetch-cache';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -162,7 +163,10 @@ function AccountRow() {
         </Link>
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: '/login' })}
+          onClick={() => {
+            clearFetchCache();
+            signOut({ callbackUrl: '/login' });
+          }}
           className="btn-ghost h-9 w-9 px-0"
           aria-label="Sign out"
           title="Sign out"

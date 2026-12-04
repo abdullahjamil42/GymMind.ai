@@ -76,9 +76,13 @@ export default function DashboardPage() {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        // Fetch nutrition stats
+        // Start all three requests together instead of one after another
         const today = new Date().toISOString().split('T')[0];
-        const nutritionRes = await fetch(`/api/nutrition?date=${today}`);
+        const nutritionReq = fetch(`/api/nutrition?date=${today}`);
+        const progressReq = fetch('/api/progress?range=30');
+        const profileReq = fetch('/api/user/profile');
+
+        const nutritionRes = await nutritionReq;
         const nutritionData = await nutritionRes.json();
         
         if (nutritionData.success) {
@@ -90,7 +94,7 @@ export default function DashboardPage() {
         }
 
         // Fetch progress stats (get last 30 days for recent activity)
-        const progressRes = await fetch('/api/progress?range=30');
+        const progressRes = await progressReq;
         const progressData = await progressRes.json();
         
         if (progressData.success) {
@@ -122,7 +126,7 @@ export default function DashboardPage() {
         }
 
         // Fetch user profile to check completion
-        const profileRes = await fetch('/api/user/profile');
+        const profileRes = await profileReq;
         if (profileRes.ok) {
           const profileData = await profileRes.json();
           if (profileData.success && profileData.profile) {
