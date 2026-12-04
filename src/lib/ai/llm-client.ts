@@ -95,7 +95,7 @@ export function getGroqClient(): OpenAI {
 
 async function generateGroqResponse(messages: LLMMessage[], config: LLMConfig): Promise<LLMResponse> {
   const response = await getGroqClient().chat.completions.create({
-    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     messages: messages.map((m) => ({ role: m.role, content: m.content })),
     max_tokens: config.maxTokens,
     temperature: config.temperature,
