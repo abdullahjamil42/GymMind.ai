@@ -165,6 +165,7 @@ export default function OnboardingPage() {
                 <label className="label-base">Date of birth</label>
                 <input
                   type="date"
+                  max={new Date().toISOString().split('T')[0]}
                   value={formData.dateOfBirth}
                   onChange={(e) => updateField('dateOfBirth', e.target.value)}
                   className="input-base [color-scheme:dark]"

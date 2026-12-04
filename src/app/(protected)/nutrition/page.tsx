@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { localDateKey } from '@/lib/plan-week';
 import { 
   Plus, 
   Loader2, 
@@ -68,7 +69,7 @@ export default function NutritionPage() {
   const { data: session, status } = useSession();
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const [dailyTotals, setDailyTotals] = useState<DailyTotals>({ calories: 0, macros: { protein: 0, carbs: 0, fat: 0, fiber: 0 } });
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(localDateKey());
   const [loading, setLoading] = useState(true);
   const [showAddMeal, setShowAddMeal] = useState(false);
   const [mealDescription, setMealDescription] = useState('');
@@ -220,7 +221,12 @@ export default function NutritionPage() {
           <input
             type="date"
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
+            max={localDateKey()}
+            onChange={(e) => {
+              const v = e.target.value;
+              // Ignore cleared input and future dates
+              if (v && v <= localDateKey()) setSelectedDate(v);
+            }}
             className="input-base h-9 w-auto font-mono tabular-nums [color-scheme:dark]"
             aria-label="Date"
           />
