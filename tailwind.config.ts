@@ -82,6 +82,7 @@ const config: Config = {
       animation: {
         'fade-in': 'fadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
         'slide-up': 'slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
+        'scroll-cue': 'scrollCue 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite',
       },
       keyframes: {
         fadeIn: {
@@ -91,6 +92,13 @@ const config: Config = {
         slideUp: {
           '0%': { transform: 'translateY(8px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        // A chevron drops and fades, then restarts from above
+        scrollCue: {
+          '0%': { transform: 'translateY(-6px)', opacity: '0' },
+          '30%': { opacity: '1' },
+          '70%': { transform: 'translateY(6px)', opacity: '0' },
+          '100%': { transform: 'translateY(6px)', opacity: '0' },
         },
       },
     },

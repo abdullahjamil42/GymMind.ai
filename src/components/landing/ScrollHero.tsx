@@ -55,6 +55,7 @@ export default function ScrollHero() {
   const arcRef = useRef<SVGPathElement>(null);
   const jointsRef = useRef<SVGGElement>(null);
   const tagRef = useRef<SVGTextElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -177,6 +178,11 @@ export default function ScrollHero() {
 
       // The floor goes dark as the viewfinder closes, leaving the mark on the page color
       if (dimRef.current) dimRef.current.style.opacity = String(d1);
+
+      // Scroll cue: gone once the story starts moving; no story to scroll with reduced motion
+      if (cueRef.current) {
+        cueRef.current.style.opacity = reduced.matches ? '0' : String(1 - clamp01(p / 0.04));
+      }
     };
 
     const request = () => {
@@ -336,6 +342,34 @@ export default function ScrollHero() {
                 </Link>
               </div>
             </div>
+          </div>
+
+          {/* Scroll cue: bottom centre, two chevrons dropping in turn */}
+          <div
+            ref={cueRef}
+            className="pointer-events-none absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-1.5 lg:bottom-8"
+            aria-hidden="true"
+          >
+            <span className="font-mono text-xs text-gray-400">Scroll</span>
+            <span className="relative block h-8 w-6">
+              {[0, 1].map((i) => (
+                <svg
+                  key={i}
+                  viewBox="0 0 16 10"
+                  className="absolute left-0 h-3.5 w-6 animate-scroll-cue opacity-0"
+                  style={{ top: i * 11, animationDelay: `${i * 0.18}s` }}
+                >
+                  <path
+                    d="M2 2l6 6 6-6"
+                    fill="none"
+                    stroke={i === 1 ? '#c4f04a' : '#ededed'}
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ))}
+            </span>
           </div>
 
           {/* Result card, grown out of the knee tag */}
