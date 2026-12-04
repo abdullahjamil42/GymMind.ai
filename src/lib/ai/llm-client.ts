@@ -11,7 +11,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 // Types
 // ==========================================
 
-export type LLMProvider = 'openai' | 'gemini' | 'anthropic' | 'local';
+export type LLMProvider = 'openai' | 'gemini' | 'anthropic' | 'local' | 'groq';
 
 export interface LLMConfig {
   provider: LLMProvider;
@@ -78,6 +78,36 @@ export function getLocalClient(): OpenAI {
 }
 
 // ==========================================
+// Groq Client (cloud, OpenAI-compatible, generous free tier)
+// ==========================================
+
+let groqClient: OpenAI | null = null;
+
+export function getGroqClient(): OpenAI {
+  if (!groqClient) {
+    if (!process.env.GROQ_API_KEY) {
+      throw new Error('GROQ_API_KEY is not configured');
+    }
+    groqClient = new OpenAI({ baseURL: 'https://api.groq.com/openai/v1', apiKey: process.env.GROQ_API_KEY });
+  }
+  return groqClient;
+}
+
+async function generateGroqResponse(messages: LLMMessage[], config: LLMConfig): Promise<LLMResponse> {
+  const response = await getGroqClient().chat.completions.create({
+    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    max_tokens: config.maxTokens,
+    temperature: config.temperature,
+  });
+  return {
+    content: response.choices[0]?.message?.content || '',
+    tokensUsed: response.usage?.total_tokens || 0,
+    provider: 'groq',
+  };
+}
+
+// ==========================================
 // Gemini Client
 // ==========================================
 
@@ -108,6 +138,8 @@ export async function generateLLMResponse(
       return generateOpenAIResponse(messages, finalConfig);
     case 'gemini':
       return generateGeminiResponse(messages, finalConfig);
+    case 'groq':
+      return generateGroqResponse(messages, finalConfig);
     case 'local':
       return generateLocalResponse(messages, finalConfig);
     default:
