@@ -65,7 +65,8 @@ export default function FormCheckPage() {
   const [keypoints, setKeypoints] = useState<Landmark[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [scanProgress, setScanProgress] = useState<number | null>(null);
-  const stopScan = useRef(false);
+  // Each check gets a number. Bumping it cancels whatever check is running.
+  const runId = useRef(0);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -79,7 +80,7 @@ export default function FormCheckPage() {
       .catch(() => !cancelled && setModelState('failed'));
     return () => {
       cancelled = true;
-      stopScan.current = true;
+      runId.current += 1;
     };
   }, []);
 
@@ -113,6 +114,10 @@ export default function FormCheckPage() {
 
   // Switching exercise clears the previous result, which belongs to the old lift
   const changeExercise = (id: string) => {
+    // Stop a check that is still running for the previous exercise
+    runId.current += 1;
+    setIsAnalyzing(false);
+    setScanProgress(null);
     setSelectedExercise(id);
     setAnalysisResult(null);
     setKeypoints([]);
@@ -140,7 +145,8 @@ export default function FormCheckPage() {
     setKeypoints([]);
     setWarnings([]);
     setScanProgress(null);
-    stopScan.current = true;
+    runId.current += 1;
+    setIsAnalyzing(false);
     setIsPlaying(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -148,11 +154,12 @@ export default function FormCheckPage() {
   };
 
   // Measure the frame currently shown and send its joint positions for analysis
-  const checkCurrentFrame = async () => {
+  const checkCurrentFrame = async (id: number) => {
     const video = videoRef.current;
     if (!video) return;
 
     const landmarks = await detectFrame(video);
+    if (id !== runId.current) return;
     if (!landmarks) {
       setKeypoints([]);
       setAnalysisResult(null);
@@ -181,6 +188,7 @@ export default function FormCheckPage() {
       }),
     });
     const data = await response.json();
+    if (id !== runId.current) return;
     if (!response.ok) throw new Error(data.error || 'Analysis failed');
     setAnalysisResult(data.analysis);
   };
@@ -189,26 +197,36 @@ export default function FormCheckPage() {
   const analyzeSet = async () => {
     const video = videoRef.current;
     if (!video || isAnalyzing) return;
+    const id = (runId.current += 1);
+    const cancelled = () => id !== runId.current;
     setIsAnalyzing(true);
     setError('');
     setAnalysisResult(null);
-    stopScan.current = false;
     try {
       video.pause();
       setIsPlaying(false);
       setScanProgress(0);
-      const t = await findKeyFrame(video, selectedExercise, setScanProgress, () => stopScan.current);
-      if (stopScan.current) return;
+      const t = await findKeyFrame(
+        video,
+        selectedExercise,
+        (f) => !cancelled() && setScanProgress(f),
+        cancelled
+      );
+      if (cancelled()) return;
       if (t === null) {
         throw new Error('We could not find you in this video. Film from the side with your whole body in frame.');
       }
       await seekTo(video, t);
-      await checkCurrentFrame();
+      if (cancelled()) return;
+      await checkCurrentFrame(id);
     } catch (err: any) {
-      setError(err.message || 'Failed to analyze form');
+      if (!cancelled()) setError(err.message || 'Failed to analyze form');
     } finally {
-      setScanProgress(null);
-      setIsAnalyzing(false);
+      // A cancelled run must not touch the state of the run that replaced it
+      if (!cancelled()) {
+        setScanProgress(null);
+        setIsAnalyzing(false);
+      }
     }
   };
 

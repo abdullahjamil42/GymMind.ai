@@ -158,9 +158,11 @@ export function toTrueScale(lm: Landmark[], aspect: number): Landmark[] {
 }
 
 /**
- * Scan the clip and return the time of the frame to check: the extreme of the exercise's key
- * measure (for example the smallest knee angle for a squat), or the middle of the clip for holds.
- * The scan reads at most ~90 frames so long clips stay quick.
+ * Find the time of the frame to check: the extreme of the exercise's key measure (for example the
+ * smallest knee angle for a squat), or the middle of the clip for holds.
+ *
+ * Coarse then fine: sample the clip sparsely to see where the reps are, then look closely only
+ * around the two best candidates. That is about 30 pose reads for any clip length.
  */
 export async function findKeyFrame(
   video: HTMLVideoElement,
@@ -176,18 +178,50 @@ export async function findKeyFrame(
 
   const metric = ex.metrics.find((m) => m.id === ex.pick!.metric);
   if (!metric) return null;
+  const dir = ex.pick.dir;
+  const better = (a: number, b: number) => (dir === 'min' ? a < b : a > b);
   const aspect = (video.videoWidth || 1) / (video.videoHeight || 1);
-  const step = Math.max(1 / 6, duration / 90);
-  let best: { t: number; v: number } | null = null;
-  for (let t = 0; t <= duration; t += step) {
-    if (shouldStop()) return null;
+
+  const coarseCount = Math.min(24, Math.max(12, Math.round(duration * 2)));
+  const FINE_PER_WINDOW = 8;
+  const total = coarseCount + 2 * FINE_PER_WINDOW;
+  let done = 0;
+
+  const sample = async (t: number): Promise<number | null> => {
     await seekTo(video, t);
     const lm = await detectFrame(video);
-    if (lm) {
-      const v = measure(metric, toTrueScale(orientForServer(lm), aspect));
-      if (v !== null && (!best || (ex.pick.dir === 'min' ? v < best.v : v > best.v))) best = { t, v };
-    }
-    onProgress(Math.min(1, t / duration));
+    done += 1;
+    onProgress(Math.min(1, done / total));
+    return lm ? measure(metric, toTrueScale(orientForServer(lm), aspect)) : null;
+  };
+
+  // Coarse pass
+  const coarseStep = duration / coarseCount;
+  const coarse: { t: number; v: number }[] = [];
+  for (let i = 0; i < coarseCount; i++) {
+    if (shouldStop()) return null;
+    const t = i * coarseStep;
+    const v = await sample(t);
+    if (v !== null) coarse.push({ t, v });
   }
-  return best ? best.t : null;
+  if (coarse.length === 0) return null;
+
+  // Two best candidates that are not neighbours of each other
+  const ranked = coarse.slice().sort((a, b) => (better(a.v, b.v) ? -1 : 1));
+  const picks = [ranked[0]];
+  const second = ranked.find((c) => Math.abs(c.t - ranked[0].t) > 1.5 * coarseStep);
+  if (second) picks.push(second);
+
+  // Fine pass around each candidate
+  let best = ranked[0];
+  const fineStep = (2 * coarseStep) / FINE_PER_WINDOW;
+  for (const c of picks) {
+    for (let k = 0; k < FINE_PER_WINDOW; k++) {
+      if (shouldStop()) return null;
+      const t = Math.min(duration, Math.max(0, c.t - coarseStep + k * fineStep));
+      const v = await sample(t);
+      if (v !== null && better(v, best.v)) best = { t, v };
+    }
+  }
+  return best.t;
 }
