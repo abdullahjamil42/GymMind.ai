@@ -280,7 +280,6 @@ export const EXERCISES: Exercise[] = [
     ],
     cues: ['Elbows pinned to your sides', 'No swinging', 'Squeeze at the top', 'Lower for two seconds'],
     filming: 'Film from the side. The arm nearest the camera is measured.',
-    sample: mixkit('bicep-curl', 'athletic-man-doing-reps-with-a-large-dumbbell-40788'),
   },
   {
     id: 'bent-over-row',
