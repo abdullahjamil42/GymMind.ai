@@ -206,17 +206,25 @@ export default function FormCheckPage() {
       video.pause();
       setIsPlaying(false);
       setScanProgress(0);
-      const t = await findKeyFrame(
+      const found = await findKeyFrame(
         video,
         selectedExercise,
         (f) => !cancelled() && setScanProgress(f),
         cancelled
       );
       if (cancelled()) return;
-      if (t === null) {
+      if (found === null) {
         throw new Error('We could not find you in this video. Film from the side with your whole body in frame.');
       }
-      await seekTo(video, t);
+      if (!found.detected) {
+        const name = exercise.name.toLowerCase();
+        throw new Error(
+          exercise.hold
+            ? `No ${name} hold detected. We found a person, but not holding still in the position. Film the full hold from the side, or check you picked the right exercise.`
+            : `No ${name} detected. We found a person, but not the movement. Film at least one full rep from the side, or check you picked the right exercise.`
+        );
+      }
+      await seekTo(video, found.time);
       if (cancelled()) return;
       await checkCurrentFrame(id);
     } catch (err: any) {

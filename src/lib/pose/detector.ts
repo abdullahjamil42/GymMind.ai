@@ -157,6 +157,17 @@ export function toTrueScale(lm: Landmark[], aspect: number): Landmark[] {
   return lm.map((p) => ({ ...p, x: p.x * aspect }));
 }
 
+/** A rep must move the key joint at least this many degrees across the clip */
+const MIN_MOTION_DEG = 25;
+/** A hold must keep the key joint within this many degrees across the clip */
+const MAX_HOLD_DRIFT_DEG = 30;
+
+export interface KeyFrame {
+  time: number;
+  /** Whether the clip shows the exercise: reps that move enough, or a hold that stays steady */
+  detected: boolean;
+}
+
 /**
  * Find the time of the frame to check: the extreme of the exercise's key measure (for example the
  * smallest knee angle for a squat), or the middle of the clip for holds.
@@ -169,12 +180,30 @@ export async function findKeyFrame(
   exerciseId: string,
   onProgress: (fraction: number) => void,
   shouldStop: () => boolean
-): Promise<number | null> {
+): Promise<KeyFrame | null> {
   const ex = getExercise(exerciseId);
   if (!ex) return null;
   const duration = Math.min(video.duration, 30);
   if (!isFinite(duration) || duration <= 0) return null;
-  if (ex.hold || !ex.pick) return duration / 2;
+  const aspect0 = (video.videoWidth || 1) / (video.videoHeight || 1);
+
+  // Holds: the key joint should stay put. Walking or moving around is not a hold.
+  if (ex.hold || !ex.pick) {
+    const holdMetric = ex.metrics.find((m) => m.critical) ?? ex.metrics[0];
+    const values: number[] = [];
+    const N = 6;
+    for (let i = 0; i < N; i++) {
+      if (shouldStop()) return null;
+      await seekTo(video, ((i + 0.5) / N) * duration);
+      const lm = await detectFrame(video);
+      onProgress((i + 1) / N);
+      const v = lm ? measure(holdMetric, toTrueScale(orientForServer(lm), aspect0)) : null;
+      if (v !== null) values.push(v);
+    }
+    if (values.length === 0) return null;
+    const drift = Math.max(...values) - Math.min(...values);
+    return { time: duration / 2, detected: drift <= MAX_HOLD_DRIFT_DEG };
+  }
 
   const metric = ex.metrics.find((m) => m.id === ex.pick!.metric);
   if (!metric) return null;
@@ -223,5 +252,7 @@ export async function findKeyFrame(
       if (v !== null && better(v, best.v)) best = { t, v };
     }
   }
-  return best.t;
+  const values = coarse.map((c) => c.v);
+  const motion = Math.max(...values) - Math.min(...values);
+  return { time: best.t, detected: motion >= MIN_MOTION_DEG };
 }
